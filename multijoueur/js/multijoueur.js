@@ -540,6 +540,7 @@
   /* ---------- controles (moteur d'origine) ---------- */
   /* ---------- controles ---------- */
   var started = false, yaw = 0, pitch = 0, keys = {}, joy = { x: 0, y: 0 };
+  if (window.YYJukebox) YYJukebox.onOpen = function () { for (var k in keys) keys[k] = false; joy.x = joy.y = 0; };
   function lock() { try { var p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   $("start").onclick = function () {
     $("title").style.display = "none"; started = true; if (!AC) initAudio(); else if (AC.state === "suspended") AC.resume();
@@ -892,6 +893,9 @@ lanterne:{w:.25,d:.25, small: 1, lamp: ["#ffb347", .9, 6, .2] },
 lampe_table:{w:.3,d:.3, small: 1, lamp: ["#ffe9a8", .9, 7, .5] },
 lampadaire:{w:.4,d:.4, lamp: ["#ffe9a8", 1.1, 9, 1.8] },
 chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
+(window.YYJardin ? YYJardin.ITEMS : []).forEach(function (x) { var o = { w: x.w, d: x.d }; for (var k in x.o) o[k] = x.o[k]; HC[x.id] = o; });
+[["chaise", .45], ["tabouret", .45], ["pouf", .4], ["banc", .45], ["fauteuil", .45], ["canape", .45], ["trone", .5], ["lit_simple", .5], ["lit_double", .5], ["hamac", .4]].forEach(function (s) { if (HC[s[0]]) HC[s[0]].seat = s[1]; });
+if (HC.jukebox) HC.jukebox.juke = 1;
 
   /* ===================== MAISON (portail V) : inviter le lobby chez soi =====================
      - La maison vient du site principal (Articleland > Maison), transmise par le lien Rejoindre (#yyh=...) puis gardee
@@ -899,19 +903,21 @@ chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
      - Le premier joueur qui ouvre le portail V devient proprietaire : l'hote relaie l'invitation a tout le lobby.
        Les autres entrent dans SA maison. La maison ferme quand son proprietaire part.
      - La piece est construite a (HX, 0, HZ), tres loin du lobby : les positions des joueurs sont deja synchronisees. */
-  var HX = -400, HZ = 0, HR = 5, HWH = 3.2;
+  var HX = -400, HZ = 0, HR = 5, HWH = 3.2, HGD = window.YYJardin ? YYJardin.GD : 9;
   var HS = { active: false, ses: null, owner: null, t0: 0, room: null, ret: null, god: null };
   var HSS = null;   /* session cote hote : { o, n, h } */
   var HOME = { data: null };
   var HFLOORS = { parquet: 1, damier: 1, pierre: 1, mousse: 1, violet: 1, carreaux: 1, gazon: 1 };
   var HWALLS = { creme: "#e8dcb8", bleu: "#7fb2e0", rose: "#f0a0c0", menthe: "#9adcb0", canari: "#f2d84a", nuit: "#4a3a7a", brique: "#b0553a", bois: "#6a4527" };
   function hsSan(o) {
-    var H = { floor: "parquet", wall: "creme", placed: [] };
+    var H = { floor: "parquet", wall: "creme", placed: [], ext: 0, floor2: false };
     if (o && typeof o === "object") {
       if (HFLOORS[o.floor]) H.floor = o.floor;
       if (HWALLS[o.wall]) H.wall = o.wall;
-      if (Array.isArray(o.placed)) o.placed.slice(0, 150).forEach(function (p) {
-        if (p && typeof p.id === "string" && HC.hasOwnProperty(p.id) && isFinite(p.x) && isFinite(p.z)) H.placed.push({ id: p.id, x: Math.max(-HR, Math.min(HR, +p.x)), z: Math.max(-HR, Math.min(HR, +p.z)), r: ((Math.floor(p.r) || 0) % 4 + 4) % 4 });
+      H.ext = Math.max(0, Math.min(5, Math.floor(o.ext) || 0)); H.floor2 = !!o.floor2; H.stair = window.YYJardin ? YYJardin.stairCfg(o.stair) : null;
+      var SZ = window.YYJardin ? YYJardin.size(H.ext) : { hw: 8, d: 12 };
+      if (Array.isArray(o.placed)) o.placed.slice(0, 400).forEach(function (p) {
+        if (p && typeof p.id === "string" && HC.hasOwnProperty(p.id) && isFinite(p.x) && isFinite(p.z)) H.placed.push({ id: p.id, x: Math.max(-SZ.hw, Math.min(SZ.hw, +p.x)), z: Math.max(-HR, Math.min(HR + SZ.d, +p.z)), r: ((Math.floor(p.r) || 0) % 4 + 4) % 4, l: (H.floor2 && p.l === 1 && !HC[p.id].garden) ? 1 : 0 });
       });
     }
     return H;
@@ -1033,45 +1039,89 @@ chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
     B.lampe_table = function (g) { cyl(g, .08, .1, .04, 0, 0, 0, C.brown, 8); cyl(g, .02, .02, .2, 0, .04, 0, C.brown, 5); cyl(g, .1, .17, .2, 0, .24, 0, C.glow, 8); };
     B.lampadaire = function (g) { cyl(g, .16, .2, .05, 0, 0, 0, C.brown, 8); cyl(g, .025, .025, 1.6, 0, .05, 0, C.brown, 5); cyl(g, .15, .24, .3, 0, 1.5, 0, C.glow, 8); };
     B.chandelier = function (g) { cyl(g, .01, .01, .5, 0, -.5, 0, C.metal, 4); cyl(g, .4, .4, .04, 0, -.56, 0, C.goldL, 10); for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; cyl(g, .025, .025, .14, Math.cos(a) * .36, -.52, Math.sin(a) * .36, C.cream, 5); sph(g, .03, Math.cos(a) * .36, -.35, Math.sin(a) * .36, C.glowO); } };
+    if (window.YYJardin) YYJardin.attach({ T: T, box: box, cyl: cyl, cylZ: cylZ, sph: sph, four: four, L: L, G: G, GL: GL, C: C, WD: WD, DK: DK, ST: ST, rnd: rnd, mkTex: mkTex, ps1: ps1 }, B);
 
 
 
     /* sol, murs, plafond */
     var fm = mkTex(64, floorT[data.floor], 5, 5), floorM = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), ps1(new T.MeshLambertMaterial({ map: fm }))); floorM.rotation.x = -Math.PI / 2; root.add(floorM);
     var wallM = ps1(new T.MeshLambertMaterial({ map: wallTex(data.wall, HWALLS[data.wall]) }));
-    [[0, -R, 0], [0, R, Math.PI], [-R, 0, Math.PI / 2], [R, 0, -Math.PI / 2]].forEach(function (w) { var m = new T.Mesh(new T.PlaneGeometry(2 * R, WH), wallM); m.position.set(w[0], WH / 2, w[1]); m.rotation.y = w[2]; root.add(m); });
-    var ceil = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), ps1(new T.MeshLambertMaterial({ map: mkTex(32, function (g, q) { g.fillStyle = "#f0e6cc"; g.fillRect(0, 0, q, q); spk(g, q, 60, "#ddd0b0", "#fffaf0"); }, 5, 5) }))); ceil.rotation.x = Math.PI / 2; ceil.position.y = WH; root.add(ceil);
+    [[0, -R, 0], [-R, 0, Math.PI / 2], [R, 0, -Math.PI / 2]].forEach(function (w) { var m = new T.Mesh(new T.PlaneGeometry(2 * R, WH), wallM); m.position.set(w[0], WH / 2, w[1]); m.rotation.y = w[2]; root.add(m); });
+    function wallPiece(w, h, cx, cy) { var ge = new T.PlaneGeometry(w, h), uv = ge.attributes.uv; for (var q = 0; q < uv.count; q++) { uv.setX(q, uv.getX(q) * w / (2 * R)); uv.setY(q, uv.getY(q) * h / WH); } var m = new T.Mesh(ge, wallM); m.position.set(cx, cy, R); m.rotation.y = Math.PI; root.add(m); }
+    wallPiece(R - 3.1, WH, (-R - 3.1) / 2, WH / 2); wallPiece(R + 1.9, WH, (R - 1.9) / 2, WH / 2); wallPiece(1.2, WH - 2.15, -2.5, 2.15 + (WH - 2.15) / 2);
+    var ceil = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), ps1(new T.MeshLambertMaterial({ map: mkTex(32, function (g, q) { g.fillStyle = "#bfae8a"; g.fillRect(0, 0, q, q); spk(g, q, 70, "#a8976f", "#d0c19c"); g.fillStyle = "rgba(90,60,30,.25)"; g.fillRect(0, 0, q, 1); g.fillRect(0, q / 2, q, 1); }, 5, 5) }))); ceil.rotation.x = Math.PI / 2; ceil.position.y = WH - .05; root.add(ceil);
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (b) { box(root, b[0] ? .3 : 2 * R, .1, b[0] ? 2 * R : .3, b[0] * (R - .15), WH - .1, b[1] * (R - .15), WD); });
     var gnd = new T.Mesh(new T.PlaneGeometry(80, 80), ps1(new T.MeshLambertMaterial({ map: mkTex(64, floorT.gazon, 30, 30) }))); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -.4; root.add(gnd);
     var winM = G(night ? 0x20305a : 0xbfe8ff);
     function win(x, z, ry) { var g = new T.Group(); box(g, 1.6, 1.3, .04, 0, -.65, 0, winM); box(g, .06, 1.3, .06, 0, -.65, .02, WD); box(g, 1.6, .06, .06, 0, -.03, .02, WD); box(g, 1.7, .08, .08, 0, -.7, .03, WD); g.position.set(x, 1.9, z); g.rotation.y = ry; root.add(g); }
     win(2, -R + .03, 0); win(-R + .03, 1, Math.PI / 2); win(R - .03, -1.5, -Math.PI / 2);
-    (function () { var g = new T.Group(); box(g, 1, 2.1, .05, 0, 0, 0, DK); sph(g, .05, .35, 1.0, .05, G(0xffd34d)); g.position.set(-2.5, 0, R - .03); g.rotation.y = Math.PI; root.add(g); })();
-    box(root, 2 * R, .15, .1, 0, 0, -R + .06, WD); box(root, 2 * R, .15, .1, 0, 0, R - .06, WD); box(root, .1, .15, 2 * R, -R + .06, 0, 0, WD); box(root, .1, .15, 2 * R, R - .06, 0, 0, WD);
+    (function () { box(root, .1, 2.2, .3, -3.1, 0, R - .05, WD); box(root, .1, 2.2, .3, -1.9, 0, R - .05, WD); box(root, 1.3, .1, .3, -2.5, 2.15, R - .05, WD); })();
+    box(root, 2 * R, .15, .1, 0, 0, -R + .06, WD); box(root, R - 3.1, .15, .1, (-R - 3.1) / 2, 0, R - .06, WD); box(root, R + 1.9, .15, .1, (R - 1.9) / 2, 0, R - .06, WD); box(root, .1, .15, 2 * R, -R + .06, 0, 0, WD); box(root, .1, .15, 2 * R, R - .06, 0, 0, WD);
+    var shell = YYJardin.shell({ T: T, box: box, cyl: cyl, sph: sph, L: L, G: G, GL: GL, ps1: ps1, mkTex: mkTex, rnd: rnd, floorT: floorT, WD: WD, DK: DK, ST: ST }, root, { R: R, WH: WH, ext: data.ext | 0, floor2: !!data.floor2, stair: data.stair, night: night, wallM: wallM, lights: false });
+    var SZ = shell.size, F2 = YYJardin.F2; if (data.floor2) ceil.visible = false; YYJardin.dezfight(root);
 
     /* meubles */
-    function surface(x, z, ex) { var y = 0; objs.forEach(function (o) { var d = o.userData.def; if (o === ex || d.wall || d.ceil || d.small || d.flat || !(d.top > 0)) return; var p = o.userData.p, dx = x - p.x, dz = z - p.z, c = Math.cos(-p.r * Math.PI / 2), s = Math.sin(-p.r * Math.PI / 2), lx = dx * c + dz * s, lz = -dx * s + dz * c; if (Math.abs(lx) <= d.w / 2 && Math.abs(lz) <= d.d / 2) y = Math.max(y, d.top); }); return y; }
+    function localOf(o, x, z) { var p = o.userData.p, dx = x - p.x, dz = z - p.z, c = Math.cos(-p.r * Math.PI / 2), s2 = Math.sin(-p.r * Math.PI / 2); return [dx * c + dz * s2, -dx * s2 + dz * c]; }
+    function surface(x, z, ex, lv) { var y = 0; objs.forEach(function (o) { var d = o.userData.def; if (o === ex || d.wall || d.ceil || d.small || d.flat || !(d.top > 0) || (o.userData.p.l | 0) !== lv) return; var l = localOf(o, x, z); if (Math.abs(l[0]) <= d.w / 2 && Math.abs(l[1]) <= d.d / 2) y = Math.max(y, d.top); }); return y; }
     function layout(o) {
-      var p = o.userData.p, d = o.userData.def, y = 0;
+      var p = o.userData.p, d = o.userData.def, y = 0, lv = (!d.garden && data.floor2 && p.l === 1) ? 1 : 0, base = lv * F2; p.l = lv;
       if (d.wall) { if (Math.abs(p.x) > Math.abs(p.z)) { p.x = p.x < 0 ? -R + d.d / 2 + .05 : R - d.d / 2 - .05; p.r = p.x < 0 ? 1 : 3; p.z = Math.max(-R + .6, Math.min(R - .6, p.z)); } else { p.z = p.z < 0 ? -R + d.d / 2 + .05 : R - d.d / 2 - .05; p.r = p.z < 0 ? 0 : 2; p.x = Math.max(-R + .6, Math.min(R - .6, p.x)); } y = d.wy || 1.5; }
-      else { var odd = p.r % 2, hw = (odd ? d.d : d.w) / 2 + .05, hd = (odd ? d.w : d.d) / 2 + .05; p.x = Math.max(-R + hw, Math.min(R - hw, p.x)); p.z = Math.max(-R + hd, Math.min(R - hd, p.z)); p.x = Math.round(p.x * 4) / 4; p.z = Math.round(p.z * 4) / 4; if (d.ceil) y = WH; else if (d.flat) y = .01; else if (d.small) y = surface(p.x, p.z, o); }
-      o.position.set(p.x, y, p.z); o.rotation.y = p.r * Math.PI / 2;
+      else {
+        var odd = p.r % 2, hw = (odd ? d.d : d.w) / 2 + .05, hd = (odd ? d.w : d.d) / 2 + .05, out = lv === 0 && (d.garden || (d.both && p.z > R));
+        if (out) { p.x = Math.max(-SZ.hw + hw, Math.min(SZ.hw - hw, p.x)); p.z = Math.max(R + .3 + hd, Math.min(R + SZ.d - .2 - hd, p.z)); }
+        else { p.x = Math.max(-R + hw, Math.min(R - hw, p.x)); p.z = Math.max(-R + hd, Math.min(R - hd, p.z)); if (lv === 1) shell.avoid(p, hw, hd); }
+        p.x = Math.round(p.x * 4) / 4; p.z = Math.round(p.z * 4) / 4;
+        if (d.ceil) y = WH; else if (d.flat) y = .01; else if (d.small) y = surface(p.x, p.z, o, lv);
+      }
+      o.position.set(p.x, y + base, p.z); o.rotation.y = p.r * Math.PI / 2;
     }
+    var shadowM = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .3, depthWrite: false });
     data.placed.forEach(function (q) {
-      var d = HC[q.id]; if (!d || !B[q.id]) return; var p = { id: q.id, x: q.x, z: q.z, r: q.r }, o = new T.Group(), g = new T.Group();
-      try { B[q.id](g); } catch (e) { return; }
-      o.add(g); o.userData = { p: p, def: d, inner: g }; root.add(o); objs.push(o); layout(o);
+      var d = HC[q.id]; if (!d || !B[q.id]) return; var p = { id: q.id, x: q.x, z: q.z, r: q.r, l: q.l | 0 }, o = new T.Group(), g = new T.Group();
+      try { B[q.id](g); YYJardin.dezfight(g); } catch (e) { return; }
+      o.add(g); o.userData = { p: p, def: d, inner: g };
+      if (d.garden && !d.flat && !d.ramp && !d.plat && !d.small && !d.door) { var sd = new T.Mesh(new T.CircleGeometry(Math.max(d.w, d.d) * .7 + .12, 10), shadowM); sd.rotation.x = -Math.PI / 2; sd.position.y = .06; o.add(sd); }
+      root.add(o); objs.push(o); layout(o);
     });
     objs.forEach(layout);
-    objs.forEach(function (o) { var d = o.userData.def, a = o.userData.inner.userData.anim; if (a) anims.push(a); if (!(d.wall || d.ceil || d.small || d.flat)) colliders.push(o.userData.p); });
+    objs.forEach(function (o) { var d = o.userData.def, a = o.userData.inner.userData.anim; if (a) anims.push(a); if (!(d.wall || d.ceil || d.small || d.flat || d.ramp)) colliders.push(o); });
+    anims.push(function () { shell.updateDoor(); });
+    function groundAt(x, z, cy) {
+      var best = shell.groundStatic(x, z, cy);
+      objs.forEach(function (o) {
+        var d = o.userData.def, p = o.userData.p; if (!(d.ramp || d.plat)) return;
+        var l = localOf(o, x, z); if (Math.abs(l[0]) > d.w / 2 || Math.abs(l[1]) > d.d / 2) return;
+        var b = (p.l | 0) * F2, y = d.plat ? b + d.plat : b + d.ramp * Math.max(0, Math.min(1, (d.d / 2 - l[1]) / d.d));
+        if (y <= cy + .56 && y > best) best = y;
+      });
+      return best;
+    }
+    function pick(lx, lz, yw, gy) {
+      var fx = -Math.sin(yw), fz = -Math.cos(yw), best = null, bd = 1.8;
+      objs.forEach(function (o) {
+        var d = o.userData.def, p = o.userData.p; if (!(d.seat || d.door || d.juke)) return; if (Math.abs((p.l | 0) * F2 - gy) > 1.6) return;
+        var dx = p.x - lx, dz = p.z - lz, dist = Math.hypot(dx, dz) - (d.w > 1.5 ? .6 : 0); if (dist > bd) return; if (dist > .6 && (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) < .25) return;
+        bd = dist; best = { o: o, d: d, l: d.door ? (o.userData.inner.userData.open ? "Fermer la porte" : "Ouvrir la porte") : d.juke ? "Utiliser le jukebox" : "S'asseoir" };
+      });
+      var dxd = -2.5 - lx, dzd = R - lz; if (Math.abs(gy) < 1 && Math.hypot(dxd, dzd) < 1.8 && Math.hypot(dxd, dzd) < bd) best = { front: true, l: shell.door.open ? "Fermer la porte" : "Ouvrir la porte" };
+      var ld = shell.ladder; if (ld && !HS.climb) { if (gy < 1 && Math.hypot(lx - ld.bx, lz - ld.bz) < 1.3) best = { ladder: true, up: true, l: "Monter à l'échelle" }; else if (gy > F2 - .7 && Math.hypot(lx - ld.tx, lz - ld.tz) < 1.3) best = { ladder: true, up: false, l: "Descendre l'échelle" }; }
+      if (!best) return null;
+      if (best.ladder) { best.x = lx; best.z = lz; best.f = function () { hsClimbStart(best.up, lx, lz, gy); }; return best; }
+      if (best.front) { best.f = function () { shell.door.toggle(); }; best.x = -2.5; best.z = R; }
+      else { best.x = best.o.userData.p.x; best.z = best.o.userData.p.z; if (best.d.door) best.f = function () { var g = best.o.userData.inner; g.userData.open = !g.userData.open; }; else if (best.d.juke) best.f = function () { if (window.YYJukebox) YYJukebox.open(); }; else best.f = function () { hsSitDown(best.o, lx, lz); }; }
+      return best;
+    }
     root.position.set(HX, 0, HZ);
     return {
-      group: root, colliders: colliders,
+      group: root, colliders: colliders, shell: shell, okp: shell.okp, ground: groundAt, pick: pick, localOf: localOf,
       anim: function (t) { anims.forEach(function (a) { a(t); }); },
-      hit: function (lx, lz, rad) {   /* coordonnees locales a la piece */
+      hit: function (lx, lz, rad, gy) {   /* coordonnees locales a la piece */
+        gy = gy || 0;
         for (var i = 0; i < colliders.length; i++) {
-          var p = colliders[i], d = HC[p.id], c = Math.cos(-p.r * Math.PI / 2), s2 = Math.sin(-p.r * Math.PI / 2), dx = lx - p.x, dz = lz - p.z, ax = dx * c + dz * s2, az = -dx * s2 + dz * c;
-          if (Math.abs(ax) < d.w / 2 + rad && Math.abs(az) < d.d / 2 + rad) return true;
+          var o = colliders[i], p = o.userData.p, d = o.userData.def, b = (p.l | 0) * F2;
+          if (Math.abs(b - gy) > 1.6) continue; if (d.door && o.userData.inner.userData.open) continue; if (d.plat && b + d.plat <= gy + .56) continue;
+          var l = localOf(o, lx, lz);
+          if (Math.abs(l[0]) < d.w / 2 + rad && Math.abs(l[1]) < d.d / 2 + rad) return true;
         }
         return false;
       },
@@ -1138,7 +1188,7 @@ chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
     var p = camera.position; HS.ret = { x: p.x, z: p.z, yaw: yaw };
     try { HS.room = hsBuild(ses.h); } catch (e) { try { console.error("maison", e); } catch (x) {} rtx("Impossible de construire la maison"); return; }
     scene.add(HS.room.group);
-    HS.active = true; HS.owner = ses.o; HS.ses = ses; HS.t0 = performance.now(); HS.near = null;
+    HS.active = true; HS.owner = ses.o; HS.ses = ses; HS.t0 = performance.now(); HS.near = null; HS.gy = 0; HS.sit = null; HS.climb = null;
     HS.god = { on: godOn, fly: godFly, clip: godClip, high: godHigh, spd: godSpd }; godOn = godFly = godClip = godHigh = false; godSpd = 1; $("godtag").style.display = "none";
     var sx = HX - 2.5, sz = HZ + HR - 1.3, found = false;
     for (var dz = 0; dz < 6 && !found; dz += .5) for (var dx = 0; dx < 6 && !found; dx += .5) [[1, 1], [-1, 1], [1, -1]].forEach(function (sg) { var tx = -2.5 + dx * sg[0], tz = HR - 1.3 - dz * sg[1]; if (!found && Math.abs(tx) < HR - .6 && Math.abs(tz) < HR - .6 && !HS.room.hit(tx, tz, .4)) { found = true; sx = HX + tx; sz = HZ + tz; } });
@@ -1146,12 +1196,12 @@ chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
     p.set(sx, 1.7, sz); jy = vy = hvx = hvz = 0; gfloor = 0; yaw = 0; pitch = .05; for (var k in keys) keys[k] = false; joy.x = joy.y = 0;
     $("zlab").textContent = nA("MAISON DE " + ses.n.toUpperCase());
     rtx("Bienvenue chez " + ses.n);
-    HS.spot = { x: HX - 2.5, z: HZ + HR - .6, r: 2.6, l: "Sortir de la maison", f: function () { hsExit(); } };
+    HS.spot = { x: HX - 2.5, z: HZ + HR - .6, r: 1.0, l: "Sortir de la maison", f: function () { hsExit(); } };
   }
   function hsExit(msg) {
     if (!HS.active) return;
     var wasOwner = HS.owner === crId();
-    HS.active = false; HS.near = null;
+    HS.active = false; HS.near = null; HS.sit = null; HS.climb = null; HS.gy = 0;
     if (HS.room) { HS.room.dispose(); HS.room = null; }
     if (HS.god) { godOn = HS.god.on; godFly = HS.god.fly; godClip = HS.god.clip; godHigh = HS.god.high; godSpd = HS.god.spd; $("godtag").style.display = godOn ? "block" : "none"; HS.god = null; }
     var a = (22.5 + 4 * 45) * PI / 180, p = camera.position;
@@ -1177,23 +1227,50 @@ chandelier:{w:.9,d:.9, ceil: 1, lamp: ["#ffcf70", 1.1, 10, -.6] }};
     homeRefresh(); var n = HOME.data.placed.length, others = Object.keys(MP.others).length;
     showDlg("Portail V — Ma maison", "Ouvre ta maison (celle d'Articleland, enregistrée dans ce navigateur) et invite " + (others ? "les " + others + " autre" + (others > 1 ? "s" : "") + " joueur" + (others > 1 ? "s" : "") + " du lobby" : "les joueurs du lobby") + ". Premier arrivé : c'est ta maison qui est visitée.\n" + (HOME.saved ? (n ? n + " meuble" + (n > 1 ? "s" : "") + " à montrer." : "Ta maison est encore vide.") : "Aucune maison enregistrée : va dans Articleland > Maison, puis clique sur « Rejoindre » ; en attendant, tu invites dans une pièce vide."), [{ l: "Inviter le lobby", f: hsOpenOwn }, { l: "Retour", f: hideDlg }]);
   }
+  function hsSitDown(o, lx, lz) {
+    var p = o.userData.p, d = o.userData.def, c0 = Math.cos(-p.r * PI / 2), s0 = Math.sin(-p.r * PI / 2), dx = lx - p.x, dz = lz - p.z, ll = dx * c0 + dz * s0, a2 = p.r * PI / 2;
+    ll = Math.max(-d.w / 2 + .3, Math.min(d.w / 2 - .3, d.w > 1.2 ? ll : 0));
+    camera.position.x = HX + p.x + ll * Math.cos(a2); camera.position.z = HZ + p.z - ll * Math.sin(a2); yaw = a2 + PI; pitch = -.05; jy = vy = 0;
+    HS.sit = { o: o, y: (p.l | 0) * YYJardin.F2 + (d.seat || .45) };
+  }
+  function hsStand() {
+    if (!HS.sit || !HS.room) return; var p = HS.sit.o.userData.p, d = HS.sit.o.userData.def, a2 = p.r * PI / 2, off = d.d / 2 + .55, tx = p.x + Math.sin(a2) * off, tz = p.z + Math.cos(a2) * off;
+    if (HS.room.okp(tx, tz, .3) && !HS.room.hit(tx, tz, .3, HS.gy || 0)) { camera.position.x = HX + tx; camera.position.z = HZ + tz; } HS.sit = null;
+  }
+  function hsClimbStart(up, lx, lz, gy) {
+    var ld = HS.room.shell.ladder; if (!ld) return; HS.sit = null;
+    HS.climb = { t: 0, from: gy, to: up ? YYJardin.F2 : 0, x0: lx, z0: lz, x1: up ? ld.bx : ld.tx, z1: up ? ld.bz : ld.tz, xe: up ? ld.tx : ld.bx, ze: up ? ld.tz : ld.bz, yaw: Math.atan2(ld.iw[0], ld.iw[1]) };
+  }
   function hsFrame(dt) {
-    var p = camera.position, R = HR, rad = .35, mx = joy.x, mz = joy.y;
+    var p = camera.position, R = HR, rad = .35, mx = joy.x, mz = joy.y, room = HS.room;
     if (keys.z || keys.w || keys.arrowup) mz--; if (keys.s || keys.arrowdown) mz++; if (keys.q || keys.a || keys.arrowleft) mx--; if (keys.d || keys.arrowright) mx++;
-    if (dlgOn || godMenu) { mx = 0; mz = 0; }
-    var len = Math.max(1, Math.hypot(mx, mz)), sp = (keys.shift ? 6 : 3.6) * dt, c = Math.cos(yaw), s = Math.sin(yaw);
-    var nx = p.x + (mx * c + mz * s) / len * sp, nz = p.z + (-mx * s + mz * c) / len * sp, room = HS.room;
-    nx = Math.max(HX - R + rad, Math.min(HX + R - rad, nx)); nz = Math.max(HZ - R + rad, Math.min(HZ + R - rad, nz));
-    var stuck = room.hit(p.x - HX, p.z - HZ, rad);   /* deja coince dans un meuble : on laisse sortir */
-    if (stuck || !room.hit(nx - HX, p.z - HZ, rad)) p.x = nx; if (stuck || !room.hit(p.x - HX, nz - HZ, rad)) p.z = nz;
+    if (dlgOn || godMenu || HS.climb) { mx = 0; mz = 0; }
+    if (HS.sit && (mx || mz)) hsStand();
+    var len = Math.max(1, Math.hypot(mx, mz)), sp = (keys.shift ? 6 : 3.6) * dt, c = Math.cos(yaw), s = Math.sin(yaw), gy = HS.gy || 0;
+    if (!HS.sit) {
+      var nx = p.x + (mx * c + mz * s) / len * sp, nz = p.z + (-mx * s + mz * c) / len * sp;
+      var stuck = room.hit(p.x - HX, p.z - HZ, rad, gy), bNow = room.shell.blocked(p.x - HX, p.z - HZ, gy);   /* deja coince dans un meuble : on laisse sortir */
+      var ok = function (x, z) { var lx = x - HX, lz = z - HZ; if (!room.okp(lx, lz, rad) || (!bNow && room.shell.blocked(lx, lz, gy))) return false; if (room.ground(lx, lz, gy) - gy > .56) return false; return stuck || !room.hit(lx, lz, rad, gy); };
+      if (ok(nx, nz)) { p.x = nx; p.z = nz; } else if (ok(nx, p.z)) p.x = nx; else if (ok(p.x, nz)) p.z = nz;
+    }
     if (!dlgOn && (mx || mz) && jy <= .001) { walkT += dt * 8; stepT += dt * 8; if (stepT > PI) { stepT = 0; step(); } }
-    vy -= 18 * dt; jy += vy * dt; if (jy <= 0) { if (vy < -4) sfx.land(Math.min(1.5, -vy / 9)); jy = 0; vy = 0; }
-    if (jy + 1.7 > HWH - .3) { jy = HWH - 2; vy = Math.min(vy, 0); }
-    p.y = 1.7 + jy; room.anim(clock);
-    var sp2 = HS.spot, d = Math.hypot(sp2.x - p.x, sp2.z - p.z); HS.near = d < sp2.r ? sp2 : null; near = HS.near;
+    if (HS.climb) {
+      var cl = HS.climb; cl.t += dt; var kk = Math.min(1, cl.t / 1.5), k1 = Math.min(1, kk * 3);
+      p.x = HX + cl.x0 + (cl.x1 - cl.x0) * k1; p.z = HZ + cl.z0 + (cl.z1 - cl.z0) * k1; gy = cl.from + (cl.to - cl.from) * Math.max(0, Math.min(1, (kk - .2) / .8));
+      yaw += Math.atan2(Math.sin(cl.yaw - yaw), Math.cos(cl.yaw - yaw)) * Math.min(1, dt * 6);
+      if (kk >= 1) { p.x = HX + cl.xe; p.z = HZ + cl.ze; gy = cl.to; HS.climb = null; }
+    }
+    var lx1 = p.x - HX, lz1 = p.z - HZ, tg = HS.climb ? gy : HS.sit ? HS.sit.y : room.ground(lx1, lz1, gy);
+    gy += (tg - gy) * Math.min(1, dt * (tg > gy ? 12 : 8)); if (Math.abs(tg - gy) < .002) gy = tg; HS.gy = gy;
+    if (HS.sit) { jy = vy = 0; } else {
+      vy -= 18 * dt; jy += vy * dt; if (jy <= 0) { if (vy < -4) sfx.land(Math.min(1.5, -vy / 9)); jy = 0; vy = 0; }
+      var inH = Math.abs(lx1) < R && Math.abs(lz1) < R, ceilY = (gy > 1 ? YYJardin.F2 + HWH : HWH) - .3; if (inH && gy + jy + 1.7 > ceilY) { jy = ceilY - 1.7 - gy; vy = Math.min(vy, 0); }
+    }
+    p.y = HS.sit ? gy + .8 : gy + 1.7 + jy; room.anim(clock);
+    var cand = HS.sit ? { x: lx1, z: lz1, l: "Se lever", f: hsStand } : room.pick(lx1, lz1, yaw, gy), near1 = cand ? { x: HX + cand.x, z: HZ + cand.z, r: 99, l: cand.l, f: cand.f } : null;
+    var sp2 = HS.spot, d = Math.hypot(sp2.x - p.x, sp2.z - p.z); HS.near = (!HS.sit && d < sp2.r) ? sp2 : near1; near = HS.near;
     $("prompt").style.display = (HS.near && !dlgOn) ? "block" : "none"; if (HS.near) $("prompt").textContent = (coarse ? "Touchez E : " : "[E] ") + nA(HS.near.l);
   }
-
 
   /* Dalles friables : annonce -> teleportation -> acquittements -> decompte -> manche. */
   var CR={active:false,phase:'',rid:'',ids:[],ready:{},out:{},tiles:[],group:null,auth:false,elapsed:0};

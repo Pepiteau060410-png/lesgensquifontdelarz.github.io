@@ -1,6 +1,7 @@
-SITE ARTICLELAND - organisation
-index.html  -> accueil (Articleland), a mettre a la RACINE de l'hebergement
-js/         -> modules du site principal (charges dans l'ordre par index.html)
-js/32-curseurs-partages.js -> souris des autres visiteurs (PeerJS)
-multijoueur/index.html -> minijeux multijoueur (bouton Rejoindre)
-Troisieme code : le mettre dans son propre dossier (ex. 3d/) puis relier le bouton.
+SITE DES YOLEYOLE
+index.html            accueil (Articleland) : a mettre a la RACINE de l'hebergement
+js/                   modules du site principal (maison : js/30-maison-meubles.js)
+shared/jardin.js      jardin, jardinerie, construction, coque de la maison (etage, toit, jour/nuit)
+shared/sauvegarde.js  sauvegarde exporter/importer : touche P pour afficher le bouton
+multijoueur/          minijeux multijoueur (la maison y est identique a celle du site principal)
+Boutiques du Grand Marche : n2 Meubles, n3 Style, n4 Jardinerie, n5 Batisseur (murets, portes, escaliers, extensions, etage)

@@ -1,12 +1,14 @@
 /* =====================================================================
    BUREAU DE CHANGE (1ere boutique du Grand Marche) : cookies -> Gertrudecoins
-   1 cookie = 50 yole ; 100 yole = 1 Gertrudecoin (reste de yole conserve)
+   1000 cookies = 50 yole (20 cookies = 1 yole) ; 100 yole = 1 Gertrudecoin (reste conserve)
    Solde enregistre dans localStorage["yyGertrudeCoin"] = {gc, yole}
    API : window.__yyGC.get() / window.__yyGC.open()
    ===================================================================== */
 (function () {
   "use strict";
-  var KEY = "yyGertrudeCoin", YOLE_PER_COOKIE = 50, YOLE_PER_GC = 100, host = null, sh = null;
+  var KEY = "yyGertrudeCoin", RKEY = "yyGertrudeRest", COOKIES_PER_YOLE = 20, YOLE_PER_GC = 100, host = null, sh = null;
+  function readRest() { try { var r = parseInt(localStorage.getItem(RKEY), 10); return r > 0 && r < COOKIES_PER_YOLE ? r : 0; } catch (e) { return 0; } }
+  function writeRest(r) { try { localStorage.setItem(RKEY, String(r)); } catch (e) {} }
   function read() {
     var o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     var gc = o && isFinite(o.gc) && o.gc > 0 ? Math.floor(o.gc) : 0, y = o && isFinite(o.yole) && o.yole > 0 ? Math.floor(o.yole) : 0;
@@ -33,9 +35,9 @@
     if (!(n > 0)) return "Entre un nombre de cookies valide.";
     if (n > cookies()) return "Tu n'as pas assez de cookies.";
     if (!spend(n)) return "Echange impossible.";
-    var w = read(), total = w.yole + n * YOLE_PER_COOKIE, g = Math.floor(total / YOLE_PER_GC);
-    w.gc += g; w.yole = total - g * YOLE_PER_GC; write(w);
-    return nf(n) + " cookie(s) echange(s) : +" + nf(g) + " Gertrudecoin(s).";
+    var w = read(), credit = readRest() + n, gainY = Math.floor(credit / COOKIES_PER_YOLE), total = w.yole + gainY, g = Math.floor(total / YOLE_PER_GC);
+    writeRest(credit - gainY * COOKIES_PER_YOLE); w.gc += g; w.yole = total - g * YOLE_PER_GC; write(w);
+    return nf(n) + " cookie(s) echange(s) : +" + nf(gainY) + " yole" + (g ? ", +" + nf(g) + " Gertrudecoin(s)" : "") + ".";
   }
   var CSS = ":host{all:initial}*{box-sizing:border-box}#bg{position:fixed;inset:0;z-index:2147483647;background:rgba(10,6,20,.8);display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace;padding:12px}" +
     "#bx{width:min(420px,100%);background:#2b1d14;color:#ffe9b8;border:4px solid #ffd34d;box-shadow:6px 6px 0 #ff00c8;padding:16px;max-height:100%;overflow:auto}" +
@@ -53,9 +55,9 @@
     if (host) return;
     host = document.createElement("div"); host.id = "change-host"; document.body.appendChild(host);
     sh = host.attachShadow({ mode: "open" });
-    sh.innerHTML = "<style>" + CSS + "</style><div id='bg'><div id='bx'><h2>Bureau de change</h2><p class='rate'>1 cookie = 50 yole<br>100 yole = 1 Gertrudecoin<br>(2 cookies = 1 Gertrudecoin)</p>" +
+    sh.innerHTML = "<style>" + CSS + "</style><div id='bg'><div id='bx'><h2>Bureau de change</h2><p class='rate'>1 000 cookies = 50 yole<br>100 yole = 1 Gertrudecoin<br>(2 000 cookies = 1 Gertrudecoin)</p>" +
       "<div class='bal'><div>Cookies<b id='ck'>0</b></div><div>Gertrudecoins<b id='gc'>0</b></div><div>Yole en reserve<b id='yo'>0</b></div></div>" +
-      "<div class='row'><button data-n='2'>2</button><button data-n='10'>10</button><button data-n='100'>100</button><button data-n='1000'>1 000</button><button data-n='max'>Tout</button></div>" +
+      "<div class='row'><button data-n='100'>100</button><button data-n='1000'>1 000</button><button data-n='10000'>10 000</button><button data-n='100000'>100 000</button><button data-n='max'>Tout</button></div>" +
       "<div class='row'><input id='in' type='number' min='1' step='1' placeholder='Nombre de cookies'><button id='go'>Echanger</button></div><p id='msg'></p><div class='row'><button id='x'>Fermer</button></div></div></div>";
     [].forEach.call(sh.querySelectorAll("[data-n]"), function (b) { b.onclick = function () { var n = b.getAttribute("data-n"); msg(exchange(n === "max" ? cookies() : +n)); }; });
     sh.getElementById("go").onclick = function () { msg(exchange(+sh.getElementById("in").value)); sh.getElementById("in").value = ""; };

@@ -733,6 +733,8 @@
     /* ===== Saisons : sapin, plante, palette ===== */
     .yy-pump[style*="display: none"] { display: none !important; }
     .yy-treebtn { width: 70px; left: 12%; } .yy-plantbtn { width: 58px; left: 12%; }
+    .yy-jukebtn { width: 60px; left: auto; right: 12%; } .yy-jukebtn.yy-lit svg { animation: yy-tree-glow 1.1s steps(2, end) infinite alternate; }
+    @media (max-width: 600px) { .yy-jukebtn { width: 48px; left: auto; right: 8%; } }
     @media (max-width: 600px) { .yy-treebtn { width: 56px; left: 8%; } .yy-plantbtn { width: 48px; left: 8%; } }
     .yy-treebtn.yy-lit svg { animation: yy-tree-glow 1.1s steps(2, end) infinite alternate; }
     @keyframes yy-tree-glow {
@@ -4948,6 +4950,15 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
       if (zone) zone.insertBefore(b, pumpBtn ? pumpBtn.nextSibling : zone.firstChild); return b;
     }
     var treeBtn = mk("yy-treebtn", "Sapin de Noel a decorer"), plantBtn = mk("yy-plantbtn", "Plante a arroser et fleurir");
+    function jukeSVG() {
+      var D = "#2b1d14", R = "#d8382c", Y = "#ffd84a";
+      return '<svg viewBox="0 0 14 20" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">' + rect(4, 0, 6, 1, D) + rect(2, 1, 10, 1, D) + rect(1, 2, 12, 16, D) + rect(3, 1, 8, 1, R) + rect(2, 2, 10, 15, R) + rect(3, 2, 8, 1, "#ff7a6b") +
+        rect(2, 3, 1, 13, Y) + rect(11, 3, 1, 13, Y) + rect(3, 4, 8, 6, D) + rect(4, 5, 6, 4, "#ffe9a8") + rect(5, 6, 4, 2, "#7a4a2a") + rect(6, 6, 2, 2, D) +
+        rect(3, 11, 8, 4, D) + rect(4, 12, 6, 2, "#7ad0ff") + rect(4, 15, 2, 1, Y) + rect(7, 15, 2, 1, "#52d16a") + rect(10, 15, 1, 1, "#ff5a5a") + rect(2, 18, 3, 1, D) + rect(9, 18, 3, 1, D) + '</svg>';
+    }
+    var jukeBtn = mk("yy-jukebtn", "Jukebox : jouer une playlist YouTube"); jukeBtn.innerHTML = jukeSVG();
+    jukeBtn.addEventListener("click", function () { if (window.YYJukebox) { YYJukebox.open(); } else toast("Jukebox indisponible."); });
+    if (window.YYJukebox) YYJukebox.onState = function (on) { jukeBtn.classList.toggle("yy-lit", !!on); };
     function renderBtns() {
       treeBtn.innerHTML = treeSVG(tree, false); treeBtn.classList.toggle("yy-lit", Object.keys(tree.cells).length > 0);
       plantBtn.innerHTML = plantSVG(plant, false);
