@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Yoleyole 3D — mode minijeux : le lobby</title>
+<link rel="stylesheet" href="css/multijoueur.css">
+</head>
+<body>
+<a href="../index.html" style="position:fixed;left:10px;top:8px;z-index:40;padding:6px 10px;background:#2a1a0e;border:2px solid #e0883a;color:#fff;font:13px 'Courier New',monospace;text-decoration:none">&larr; Retour &agrave; Articleland</a>
+<canvas id="c"></canvas>
+<div id="cross"></div>
+<div id="hud"><span id="zlab">LOBBY MINIJEUX · L'ARÈNE DE GERTRUDE</span><br><span id="hint">ZQSD / WASD : marcher · Maj : courir · Espace : sauter · souris : regarder · E : parler / examiner · N : jour/nuit · M : son · V : se voir</span></div>
+<div id="prompt"></div>
+<div id="dlg"><img id="dpic" alt=""><div id="dbody"><h3 id="dt"></h3><p id="dp"></p><div class="btns" id="db"></div></div></div>
+<div id="rtx"></div>
+<div id="fade"></div>
+<div id="end"><h2 id="eh"></h2><p id="ep"></p><button id="eb">Redescendre dans la forêt</button></div>
+<div id="stick"><div id="knob"></div></div>
+<button id="act" aria-label="Action">E</button>
+<button id="jump" aria-label="Sauter">&#9650;</button>
+<div id="godtag">MODE DIEU</div>
+<div id="god"><div class="box">
+  <h2>MODE DIEU</h2>
+  <div class="row"><label><input type="checkbox" id="gfly"> Voler</label> <span class="small">(Espace : monter · C : descendre · avancer dans la direction du regard)</span></div>
+  <div class="row"><label><input type="checkbox" id="gclip"> Traverser les obstacles et les limites du monde</label></div>
+  <div class="row"><label><input type="checkbox" id="ghigh"> Super saut</label></div>
+  <div class="row"><label>Vitesse <input type="range" id="gspd" min="1" max="10" step="0.5" value="1"> <span id="gspv">x1</span></label></div>
+  <div class="row"><button id="gday">Jour</button><button id="gnight">Nuit</button></div>
+  <h3>TÉLÉPORTATION</h3>
+  <div id="gtp"></div>
+  <div class="row" style="margin-top:12px"><button id="gclose">Fermer (Échap)</button><button id="goff">Désactiver le mode dieu</button></div>
+  <div class="small">Rouvrir le menu : 1 5 9 7 5 3 ↑ ↓ ↑ ↓</div>
+</div></div>
+<div id="title">
+  <h1>MINIJEUX</h1>
+  <p>Une arène romaine sous les feux d'artifice, des ponts sur les douves, des châteaux, des cathédrales et huit portails dont trois sont ouverts (dalles friables, duel et la maison). Frenegonde vous attend sur l'estrade.</p>
+  <button id="start">ENTRER DANS L'ARÈNE</button>
+  <div class="ctl">Clavier + souris, ou joystick à gauche et glisser à droite sur téléphone</div>
+</div>
+<div id="err"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/multijoueur.js"></script>
+</body>
+</html>

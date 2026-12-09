@@ -1,0 +1,6 @@
+SITE ARTICLELAND - organisation
+index.html  -> accueil (Articleland), a mettre a la RACINE de l'hebergement
+js/         -> modules du site principal (charges dans l'ordre par index.html)
+js/32-curseurs-partages.js -> souris des autres visiteurs (PeerJS)
+multijoueur/index.html -> minijeux multijoueur (bouton Rejoindre)
+Troisieme code : le mettre dans son propre dossier (ex. 3d/) puis relier le bouton.

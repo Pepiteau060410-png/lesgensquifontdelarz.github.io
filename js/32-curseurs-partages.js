@@ -1,0 +1,119 @@
+/* Curseurs partages : voir la souris des autres visiteurs du site principal (PeerJS, un visiteur sert de relais) */
+(function () {
+  "use strict";
+  if (window.__yyCursors || typeof Peer === "undefined") return;
+  var HOST_ID = "articleland-curseurs-lobby-v1", MAX = 20, SEND_MS = 100, STALE_MS = 6000;
+  var me = { id: null, x: -1, y: -1, name: "", col: 0, touched: false };
+  var peer = null, role = "solo", conns = {}, hostConn = null, others = {}, retryT = null;
+
+  try { var prof = JSON.parse(localStorage.getItem("yyMpProfile") || "null"); me.name = prof && prof.n ? String(prof.n) : ""; } catch (e) {}
+  if (!me.name) me.name = "Visiteur " + Math.floor(Math.random() * 900 + 100);
+  me.name = me.name.replace(/[\u0000-\u001f<>]/g, "").slice(0, 20);
+  me.col = Math.floor(Math.random() * 360);
+
+  var layer = document.createElement("div");
+  layer.id = "yy-cursors";
+  layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden";
+  (document.documentElement || document.body).appendChild(layer);
+
+  function place(e) {
+    var t = e.touches && e.touches[0] ? e.touches[0] : e;
+    if (t.clientX == null) return;
+    me.x = t.clientX / innerWidth; me.y = t.clientY / innerHeight; me.touched = true;
+  }
+  addEventListener("mousemove", place, { passive: true });
+  addEventListener("touchmove", place, { passive: true });
+  addEventListener("touchstart", place, { passive: true });
+  document.addEventListener("mouseleave", function () { me.x = -1; me.y = -1; });
+
+  function color(h) { return "hsl(" + h + ",90%,55%)"; }
+  function makeNode(o) {
+    var n = document.createElement("div");
+    n.style.cssText = "position:absolute;left:0;top:0;will-change:transform;transition:transform .12s linear,opacity .3s";
+    n.innerHTML = '<svg width="18" height="22" viewBox="0 0 18 22" style="display:block;filter:drop-shadow(1px 1px 0 #000)"><path d="M1 1 L1 17 L5.5 13 L9 21 L12 19.5 L8.5 12 L15 12 Z" fill="' + color(o.col) + '" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>' +
+      '<span style="position:absolute;left:16px;top:16px;white-space:nowrap;font:bold 11px \'Courier New\',monospace;padding:1px 5px;background:' + color(o.col) + ';color:#111;border:2px solid #111"></span>';
+    n.lastChild.textContent = o.name;
+    layer.appendChild(n); return n;
+  }
+  function upsert(id, name, col, x, y) {
+    var o = others[id];
+    if (!o) { o = others[id] = { name: name, col: col }; o.node = makeNode(o); }
+    o.x = x; o.y = y; o.seen = performance.now();
+  }
+  function remove(id) { var o = others[id]; if (!o) return; if (o.node.parentNode) o.node.parentNode.removeChild(o.node); delete others[id]; }
+  function clearAll() { Object.keys(others).forEach(remove); }
+  function render() {
+    var now = performance.now();
+    Object.keys(others).forEach(function (id) {
+      var o = others[id];
+      if (now - o.seen > STALE_MS) { remove(id); return; }
+      if (o.x < 0) { o.node.style.opacity = "0"; return; }
+      o.node.style.opacity = "1";
+      o.node.style.transform = "translate(" + Math.round(o.x * innerWidth) + "px," + Math.round(o.y * innerHeight) + "px)";
+    });
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  function safeSend(c, d) { try { if (c && c.open) c.send(d); } catch (e) {} }
+  function destroyPeer() { try { if (peer) peer.destroy(); } catch (e) {} peer = null; hostConn = null; conns = {}; }
+
+  function tryHost() {
+    clearTimeout(retryT); destroyPeer(); clearAll();
+    var pr, settled = false;
+    try { pr = new Peer(HOST_ID); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
+    peer = pr; role = "solo";
+    pr.on("open", function () { settled = true; role = "host"; me.id = HOST_ID; });
+    pr.on("connection", onClient);
+    pr.on("disconnected", function () { if (settled && !pr.destroyed) { try { pr.reconnect(); } catch (e) {} } });
+    pr.on("error", function (err) {
+      if (settled) return; settled = true;
+      if (err && err.type === "unavailable-id") retryT = setTimeout(join, 100 + Math.random() * 400);
+      else retryT = setTimeout(tryHost, 5000 + Math.random() * 2000);
+    });
+  }
+  function join() {
+    destroyPeer(); clearAll();
+    var pr, done = false, c;
+    try { pr = new Peer(); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
+    peer = pr;
+    function fail(d) { if (done) return; done = true; role = "solo"; clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : 600 + Math.random() * 1400); }
+    pr.on("open", function (id) {
+      me.id = id; c = pr.connect(HOST_ID, { reliable: false });
+      var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
+      c.on("open", function () { clearTimeout(to); role = "client"; hostConn = c; safeSend(c, { t: "hi", name: me.name, col: me.col }); });
+      c.on("data", function (d) {
+        if (!d || d.t !== "st") return;
+        var seen = {};
+        d.p.forEach(function (q) { if (q[0] === me.id) return; seen[q[0]] = 1; upsert(q[0], q[1], q[2], q[3], q[4]); });
+        Object.keys(others).forEach(function (k) { if (!seen[k]) remove(k); });
+      });
+      function lost() { if (role === "client") { role = "solo"; clearAll(); clearTimeout(retryT); retryT = setTimeout(tryHost, 200 + Math.random() * 1300); } else fail(); }
+      c.on("close", lost); c.on("error", lost);
+    });
+    pr.on("error", function (err) { if (err && err.type === "peer-unavailable") fail(); else if (!hostConn) fail(3000); });
+  }
+  function onClient(c) {
+    if (Object.keys(conns).length >= MAX) { c.on("open", function () { c.close(); }); return; }
+    c.on("data", function (d) {
+      if (!d) return;
+      if (d.t === "hi") conns[c.peer] = { c: c, name: String(d.name || "?").replace(/[\u0000-\u001f<>]/g, "").slice(0, 20), col: d.col | 0, x: -1, y: -1, seen: performance.now() };
+      else if (d.t === "m" && conns[c.peer]) { var e = conns[c.peer]; e.x = +d.x; e.y = +d.y; e.seen = performance.now(); }
+    });
+    function gone() { delete conns[c.peer]; }
+    c.on("close", gone); c.on("error", gone);
+  }
+
+  setInterval(function () {
+    if (role === "client") safeSend(hostConn, { t: "m", x: me.x, y: me.y });
+    else if (role === "host") {
+      var now = performance.now(), list = [[HOST_ID, me.name, me.col, me.x, me.y]];
+      Object.keys(conns).forEach(function (k) { var e = conns[k]; if (now - e.seen < STALE_MS * 2) list.push([k, e.name, e.col, e.x, e.y]); });
+      Object.keys(conns).forEach(function (k) { safeSend(conns[k].c, { t: "st", p: list }); });
+      list.forEach(function (q) { if (q[0] !== HOST_ID) upsert(q[0], q[1], q[2], q[3], q[4]); });
+    }
+  }, SEND_MS);
+
+  window.__yyCursors = { role: function () { return role; }, count: function () { return Object.keys(others).length; } };
+  tryHost();
+})();
