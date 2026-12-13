@@ -6,7 +6,7 @@
   var CZ = window.__yyCosm, BODY = CZ.hex("colors"), BODY_N = CZ.names("colors"), SKIN = CZ.hex("skins"), SKIN_N = CZ.names("skins"), HATS = CZ.names("hats"), FX = CZ.names("fx"), GLS = CZ.names("glasses"), BKS = CZ.names("backs"), PTS = CZ.names("pets");
   var INTRO = "Bienvenue chez moi, mon chou ! Je suis le styliste du roi (le roi est toujours en reunion). Choisis ton pseudo, ton allure et tes effets : tout apparaitra dans le mode multijoueur.";
   var QUIPS = ["Oh, ca, c'est une audace. J'adore.", "Mmh... oui. Non. Oui !", "Darling, tu es magnifique. Presque.", "Les autres joueurs vont tomber par terre.", "Tres tendance au chateau, ca.", "Un peu plus de panache ? Non, c'est parfait.", "Le roi n'aurait jamais ose. C'est pour ca que c'est bien."];
-  var prof = { n: "", c: 1, s: 0, h: 0, p: 0, g: 0, b: 0, k: 0 };
+  var prof = { n: "", c: 1, s: 0, h: 0, p: 0, g: 0, b: 0, k: 0, hr: 0, hc: 0, ey: 0, ec: 0, ac: 0 }, LK = window.YYAvatar ? YYAvatar.LOOK : { hair: ["Court"], hairC: { n: ["Brun"], h: ["#4a2f1a"] }, eye: ["Normaux"], eyeC: { n: ["Noir"], h: ["#1a1a22"] }, acc: [] };
   var host = null, ov = null, pv = null, raf = 0, oHtml = "", oBody = "", lastT = 0, RM = false, actx = null, lastFocus = null;
 
   function clampI(v, a, b) { v = v | 0; return v < a ? a : v > b ? b : v; }
@@ -67,17 +67,20 @@
     ".chip[data-lock],.sw[data-lock]{opacity:.5;filter:grayscale(.7)}button:focus-visible,input:focus-visible{outline:3px dashed #111;outline-offset:3px}";
 
   var CATK = { c: "colors", s: "skins", h: "hats", g: "glasses", b: "backs", k: "pets", p: "fx" };
-  function lockA(key, i) { return CZ.has(CATK[key], i) ? "" : ' data-lock="1"'; }
+  function lockA(key, i) { if (!CATK[key]) return ""; return CZ.has(CATK[key], i) ? "" : ' data-lock="1"'; }
   function chips(id, list, cur, key) {
     return '<div class="row" id="' + id + '">' + list.map(function (n, i) { var l = lockA(key, i); return '<button type="button" class="chip" data-k="' + key + '" data-i="' + i + '"' + l + ' aria-pressed="' + (i === cur) + '">' + (l ? "\uD83D\uDD12 " : "") + n + "</button>"; }).join("") + "</div>";
   }
   function swatches(id, list, names, cur, key) {
     return '<div class="row" id="' + id + '">' + list.map(function (c, i) { var l = lockA(key, i); return '<button type="button" class="sw" data-k="' + key + '" data-i="' + i + '"' + l + ' style="background:' + c + '" aria-label="' + names[i] + (l ? " (verrouillé)" : "") + '" title="' + names[i] + (l ? " (à acheter)" : "") + '" aria-pressed="' + (i === cur) + '"></button>'; }).join("") + "</div>";
   }
+  function accs() {
+    return '<div class="row" id="sAc">' + LK.acc.map(function (n, i) { return '<button type="button" class="chip" data-t="' + i + '" aria-pressed="' + (((prof.ac | 0) >> i & 1) === 1) + '">' + n + "</button>"; }).join("") + "</div>";
+  }
   function open() {
     if (host) return;
     RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    var s = load(); if (s) prof = s; else prof = { n: "", c: 1 + Math.floor(Math.random() * 6), s: 0, h: 0, p: 0, g: 0, b: 0, k: 0 };
+    var s = load(); if (s) prof = s; else prof = { n: "", c: 1 + Math.floor(Math.random() * 6), s: 0, h: 0, p: 0, g: 0, b: 0, k: 0, hr: 0, hc: 0, ey: 0, ec: 0, ac: 0 };
     lastFocus = document.activeElement;
     host = document.createElement("div"); host.id = "stylist-host"; document.body.appendChild(host);
     var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
@@ -91,6 +94,7 @@
       '<label class="l" for="pseudo">Pseudo</label><input id="pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Voyageur"></div></div>' +
       '<span class="l">Tenue</span>' + swatches("sC", BODY, BODY_N, prof.c, "c") +
       '<span class="l">Teint</span>' + swatches("sS", SKIN, SKIN_N, prof.s, "s") +
+      '<span class="l">Cheveux</span>' + chips("sHr", LK.hair, prof.hr, "hr") + '<span class="l">Couleur des cheveux</span>' + swatches("sHc", LK.hairC.h, LK.hairC.n, prof.hc, "hc") + '<span class="l">Yeux</span>' + chips("sEy", LK.eye, prof.ey, "ey") + '<span class="l">Couleur des yeux</span>' + swatches("sEc", LK.eyeC.h, LK.eyeC.n, prof.ec, "ec") + '<span class="l">Accessoires (plusieurs possibles)</span>' + accs() +
       '<span class="l">Chapeau</span>' + chips("sH", HATS, prof.h, "h") + '<span class="l">Visage</span>' + chips("sG", GLS, prof.g, "g") + '<span class="l">Dos</span>' + chips("sB", BKS, prof.b, "b") + '<span class="l">Compagnon</span>' + chips("sK", PTS, prof.k, "k") +
       '<span class="l">Effet de particules</span>' + chips("sP", FX, prof.p, "p") +
       '<p id="msg" role="status"></p>' +
@@ -102,6 +106,8 @@
     function say() { bub.textContent = QUIPS[Math.floor(Math.random() * QUIPS.length)]; }
     function tell(t, err) { msg.textContent = t; msg.className = err ? "err" : ""; }
     root.getElementById("bd").addEventListener("click", function (e) {
+      var tb = e.target.closest ? e.target.closest("[data-t]") : null;
+      if (tb) { var bit = +tb.getAttribute("data-t"); prof.ac = (prof.ac | 0) ^ (1 << bit); tb.setAttribute("aria-pressed", ((prof.ac >> bit) & 1) ? "true" : "false"); beep(560 + bit * 30, 60, .04); say(); tell(""); if (RM) draw(0); return; }
       var b = e.target.closest ? e.target.closest("[data-k]") : null; if (!b) return;
       if (b.getAttribute("data-lock")) { tell("Verrouillé : à acheter à la Boutique de style (Grand Marché, boutique 3).", true); beep(200, 120, .04); return; }
       var k = b.getAttribute("data-k"), i = +b.getAttribute("data-i"); prof[k] = i;

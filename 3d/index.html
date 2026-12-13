@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr" style="color-scheme:only light">
+<head>
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<script src="../shared/affichage.js"></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Site des yoleyole</title>
+<link rel="stylesheet" href="css/foret3d.css">
+</head>
+<body>
+<script src="../shared/age.js"></script>
+<a href="../index.html" style="position:fixed;left:10px;top:8px;z-index:40;padding:6px 10px;background:#f4efe3;border:3px solid #111;box-shadow:3px 3px 0 #111;color:#2b1d14;font:700 13px 'Courier New',monospace;text-decoration:none">&larr; Retour &agrave; l'accueil</a>
+<canvas id="c"></canvas>
+<div id="cross"></div>
+<div id="hud"><span id="zlab">LA FORÊT</span><br><span id="hint">ZQSD / WASD : marcher · Maj : courir · Espace : sauter · souris : regarder · E : parler / examiner · N : jour/nuit · M : son</span></div>
+<div id="prompt"></div>
+<div id="dlg"><img id="dpic" alt=""><div id="dbody"><h3 id="dt"></h3><p id="dp"></p><div class="btns" id="db"></div></div></div>
+<div id="rtx"></div>
+<div id="fade"></div>
+<div id="end"><h2 id="eh"></h2><p id="ep"></p><button id="eb">Redescendre dans la forêt</button></div>
+<div id="stick"><div id="knob"></div></div>
+<button id="act" aria-label="Action">E</button>
+<button id="jump" aria-label="Sauter">&#9650;</button>
+<div id="godtag">MODE DIEU</div>
+<div id="god"><div class="box">
+  <h2>MODE DIEU</h2>
+  <div class="row"><label><input type="checkbox" id="gfly"> Voler</label> <span class="small">(Espace : monter · C : descendre · avancer dans la direction du regard)</span></div>
+  <div class="row"><label><input type="checkbox" id="gclip"> Traverser les obstacles et les limites du monde</label></div>
+  <div class="row"><label><input type="checkbox" id="ghigh"> Super saut</label></div>
+  <div class="row"><label>Vitesse <input type="range" id="gspd" min="1" max="10" step="0.5" value="1"> <span id="gspv">x1</span></label></div>
+  <div class="row"><button id="gday">Jour</button><button id="gnight">Nuit</button></div>
+  <h3>TÉLÉPORTATION</h3>
+  <div id="gtp"></div>
+  <div class="row" style="margin-top:12px"><button id="gclose">Fermer (Échap)</button><button id="goff">Désactiver le mode dieu</button></div>
+  <div class="small">Rouvrir le menu : 1 5 9 7 5 3 ↑ ↓ ↑ ↓</div>
+</div></div>
+<div id="title">
+  <h1>LA FORÊT</h1>
+  <p>Une clairière, une grande montgolfière rouge, une mare qui juge, une grotte où l'on grille du pain, et au bout d'un petit chemin, la cabane d'un canard avec un champignon sur la tête.</p>
+  <button id="start">ENTRER</button>
+  <div class="ctl">Clavier + souris, ou joystick à gauche et glisser à droite sur téléphone</div>
+</div>
+<div id="err"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../shared/avatar.js"></script>
+<script src="../shared/jardin.js"></script>
+<script src="../shared/jukebox.js"></script>
+<script src="../js/30-maison-meubles.js"></script>
+<script src="../shared/reseau3d.js"></script>
+<script src="js/foret3d.js"></script>
+<script src="../shared/quetes.js"></script>
+</body>
+</html>

@@ -1,7 +1,14 @@
 SITE DES YOLEYOLE
 index.html            accueil (Articleland) : a mettre a la RACINE de l'hebergement
-js/                   modules du site principal (maison : js/30-maison-meubles.js)
-shared/jardin.js      jardin, jardinerie, construction, coque de la maison (etage, toit, jour/nuit)
-shared/sauvegarde.js  sauvegarde exporter/importer : touche P pour afficher le bouton
-multijoueur/          minijeux multijoueur (la maison y est identique a celle du site principal)
-Boutiques du Grand Marche : n2 Meubles, n3 Style, n4 Jardinerie, n5 Batisseur (murets, portes, escaliers, extensions, etage)
+js/                   modules du site principal
+3d/                   monde 3D (foret, Articleland, port, ile, hub, musee) + multijoueur + maison
+multijoueur/          lobby des minijeux (portail III = monde 3D, portail V = maison)
+shared/avatar.js      personnage detaille et anime (marche, course, saut, assis)
+shared/reseau3d.js    multijoueur du monde 3D (joueurs, visites de maisons)
+shared/quetes.js      quetes, trophees, Livre de Cadef, ouvertures, effets, dealer du Grand Marche
+shared/jardin.js      jardin, jardinerie, construction, coque de la maison (fusion des blocs = moins de lag)
+shared/jukebox.js     jukebox (playlist YouTube)
+shared/affichage.js   pas de zoom, pas de mode sombre force
+shared/sauvegarde.js  sauvegarde exporter/importer : touche P
+
+shared/avatar.js : contient aussi les listes cheveux / yeux / accessoires du styliste (LOOK)

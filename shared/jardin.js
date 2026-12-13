@@ -504,7 +504,7 @@
         for (i = 0; i < Math.floor(H2 / .3); i++) box(stairG, wa[0] ? .5 : .04, .04, wa[1] ? .5 : .04, lx, .25 + i * .3, lz, c.WD);
         sh.ladder = { bx: w[0] + iw[0] * .85, bz: w[1] + iw[1] * .85, tx: w[0] + iw[0] * 1.6, tz: w[1] + iw[1] * 1.6, iw: iw };
       }
-      dezfight(stairG);
+      dezfight(stairG); merge(stairG, T);
       x0 = Math.max(-R, x0); x1 = Math.min(R, x1); z0 = Math.max(-R, z0); z1 = Math.min(R, z1); HOLE = sh.hole = { x0: x0, x1: x1, z0: z0, z1: z1 };
       function slab(a, b, cc, d) { if (b - a > .01 && d - cc > .01) box(slabG, b - a, .3, d - cc, (a + b) / 2, WH, (cc + d) / 2, slabMat); }
       slab(-R, x0, -R, R); slab(x1, R, -R, R); slab(x0, x1, -R, z0); slab(x0, x1, z1, R);
@@ -522,11 +522,11 @@
       var gl2 = c.G(o.night ? 0x20305a : 0xbfe8ff);
       [[2, -R + .03, 0], [-R + .03, 1, Math.PI / 2], [R - .03, -1.5, -Math.PI / 2], [-1.5, R - .03, Math.PI]].forEach(function (w) { var g = new T.Group(); box(g, 1.6, 1.3, .04, 0, -.65, 0, gl2); box(g, .06, 1.3, .06, 0, -.65, .02, c.WD); box(g, 1.7, .08, .08, 0, -.7, .03, c.WD); g.position.set(w[0], F2 + 1.9, w[1]); g.rotation.y = w[2]; up.add(g); });
       xwin(2, F2 + 1.9, -R - .05, Math.PI); xwin(-R - .05, F2 + 1.9, 1, -Math.PI / 2); xwin(R + .05, F2 + 1.9, -1.5, Math.PI / 2); xwin(-1.5, F2 + 1.9, R + .05, 0);
-      var lamp2 = new T.PointLight(0xfff0d0, .7, 9); lamp2.position.set(0, F2 + WH - .5, 0); up.add(lamp2);
       buildStair(SC);
     }
     sh.setStair = function (cf) { if (f2) buildStair(cf); };
     dezfight(ext); if (f2) dezfight(sh.upper);
+    merge(ext, T);
     sh.groundStatic = function (x, z, cy) {
       var best = 0;
       if (f2 && Math.abs(x) <= R && Math.abs(z) <= R) {
@@ -562,6 +562,7 @@
     [.35, .72].forEach(function (y) { box(gg, pn, .08, .06, 0, y, z1, c.WD); [-1, 1].forEach(function (s) { box(gg, .06, .08, S.d, s * (S.hw + .1), y, R + S.d / 2, c.WD); box(gg, S.hw - R, .08, .06, s * (R + S.hw) / 2, y, R, c.WD); }); });
     var ntuft = Math.round(S.hw * S.d / 3);
     for (i2 = 0; i2 < ntuft; i2++) { var gx = (rnd() * 2 - 1) * (S.hw - .4), gz = R + .6 + rnd() * (S.d - 1.2); if (Math.abs(gx + 2.5) < .8 && gz < R + 6.3) continue; var tf = new T.Mesh(new T.ConeGeometry(.05, .22, 3), lam(rnd() < .5 ? 0x4a9a3a : 0x68b84c)); tf.position.set(gx, .11, gz); gg.add(tf); }
+    dezfight(gg); merge(gg, T);
     /* passage porte et limites de marche */
     sh.okp = function (x, z, rad) {
       if (Math.abs(x) <= R - rad && z <= R - rad && z >= -R + rad) return true;
@@ -580,19 +581,21 @@
       for (var fi = 0; fi < 26; fi++) { var fm2 = new T.Mesh(new T.SphereGeometry(.05, 4, 3), new T.MeshBasicMaterial({ color: 0xd8ff7a })); fm2.userData = { x: (rnd() * 2 - 1) * (S.hw - 1), z: R + 1 + rnd() * (S.d - 2), p: rnd() * 6.28, s: .4 + rnd() }; fg.add(fm2); flies.push(fm2); }
       var cD = new T.Color(0x8fd0ff), cN = new T.Color(0x14102a), cW = new T.Color(0xf0a070), tmp = new T.Color();
       sh.info = dayInfo();
+      var bgC = new T.Color(0x8fd0ff), hc1 = new T.Color(0x9a9ad0), hc2 = new T.Color(0xffffff), sc1 = new T.Color(0x8a9aff), sc2 = new T.Color(0xfff2d0); scene.background = bgC; sh.night = 0; var lastH = -9;
       sh.update = function (t, dt, cam) {
-        var di = dayInfo(), f = di.f, a = Math.max(0, Math.min(1, (di.h - 7) / 12)) * Math.PI, warm = 1 - Math.abs(2 * f - 1); sh.info = di;
-        tmp.copy(cN).lerp(cD, f); if (f > 0 && f < 1) tmp.lerp(cW, warm * .55); scene.background = tmp.clone();
-        hemi.intensity = .45 + .95 * f; hemi.color.setHex(0xffffff).lerp(new T.Color(0x9a9ad0), 1 - f); amb.intensity = .28 + .14 * f;
-        sun.intensity = .22 + .7 * f; sun.color.setHex(0x8a9aff).lerp(new T.Color(0xfff2d0), f).lerp(cW, warm * .5);
-        var sx = Math.cos(a) * 30, sy = Math.max(6, Math.sin(a) * 30 + 6); sun.position.set(sx, sy, 8);
-        sunB.position.set(Math.cos(a) * 62, Math.sin(a) * 50 + 6, -30); sunB.visible = f > .08 && di.h >= 7 && di.h <= 19.5;
-        moon.position.set(-Math.cos(a) * 60, 36, -35); moon.visible = f < .85;
-        stars.material.opacity = Math.max(0, 1 - f * 1.6); stars.visible = stars.material.opacity > .02;
-        var nf = 1 - f; fg.visible = nf > .5;
-        if (fg.visible) flies.forEach(function (m) { var u = m.userData; m.position.set(u.x + Math.sin(t * u.s + u.p) * .8, .4 + Math.sin(t * 1.3 * u.s + u.p) * .3 + .5, u.z + Math.cos(t * u.s + u.p) * .8); m.material.color.setHex(Math.sin(t * 4 + u.p) > 0 ? 0xd8ff7a : 0x6a8a30); });
+        if (t - lastH > .25) {   /* ciel et lumieres : 4 fois par seconde suffisent (et evite beaucoup de calculs) */
+          lastH = t; var di = dayInfo(), f = di.f, a = Math.max(0, Math.min(1, (di.h - 7) / 12)) * Math.PI, warm = 1 - Math.abs(2 * f - 1); sh.info = di;
+          tmp.copy(cN).lerp(cD, f); if (f > 0 && f < 1) tmp.lerp(cW, warm * .55); bgC.copy(tmp);
+          hemi.intensity = .45 + .95 * f; hemi.color.copy(hc2).lerp(hc1, 1 - f); amb.intensity = .28 + .14 * f;
+          sun.intensity = .22 + .7 * f; sun.color.copy(sc1).lerp(sc2, f).lerp(cW, warm * .5);
+          sun.position.set(Math.cos(a) * 30, Math.max(6, Math.sin(a) * 30 + 6), 8);
+          sunB.position.set(Math.cos(a) * 62, Math.sin(a) * 50 + 6, -30); sunB.visible = f > .08 && di.h >= 7 && di.h <= 19.5;
+          moon.position.set(-Math.cos(a) * 60, 36, -35); moon.visible = f < .85;
+          stars.material.opacity = Math.max(0, 1 - f * 1.6); stars.visible = stars.material.opacity > .02;
+          sh.night = 1 - f; fg.visible = sh.night > .5;
+        }
+        if (fg.visible) flies.forEach(function (m) { var u = m.userData; m.position.set(u.x + Math.sin(t * u.s + u.p) * .8, .9 + Math.sin(t * 1.3 * u.s + u.p) * .3, u.z + Math.cos(t * u.s + u.p) * .8); });
         if (cam) { stars.position.x = cam.x; stars.position.z = cam.z; }
-        sh.night = nf;
       };
     }
     sh.updateDoor = function () { var g = sh.door.open ? 1.5 : 0; leaf.rotation.y += (g - leaf.rotation.y) * .15; };
@@ -625,10 +628,35 @@
     }
   }
 
+
+  /* ---- performance : fusionne tous les petits blocs d'un objet qui partagent le meme materiau (1 seul appel de dessin au lieu de dizaines) ---- */
+  function merge(g, T) {
+    if (!g || !T || !T.BufferGeometry || (g.userData && g.userData.anim)) return;
+    try { g.updateMatrixWorld(true); } catch (e) { return; }
+    var inv = new T.Matrix4().copy(g.matrixWorld).invert(), list = [], by = {}, keys = [];
+    g.traverse(function (o) { if (o.isMesh && o !== g && o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.material && !Array.isArray(o.material) && !o.userData.noMerge) list.push(o); });
+    if (list.length < 3) return;
+    var mm = new T.Matrix4();
+    list.forEach(function (o) {
+      var geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); mm.multiplyMatrices(inv, o.matrixWorld); geo.applyMatrix4(mm);
+      var k = o.material.uuid; if (!by[k]) { by[k] = { m: o.material, a: [], n: 0 }; keys.push(k); } by[k].a.push(geo); by[k].n += geo.attributes.position.count;
+    });
+    list.forEach(function (o) { if (o.parent) o.parent.remove(o); });
+    keys.forEach(function (k) {
+      var b = by[k], pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2), off = 0;
+      b.a.forEach(function (geo) {
+        var n = geo.attributes.position.count; pos.set(geo.attributes.position.array, off * 3);
+        if (geo.attributes.normal) nor.set(geo.attributes.normal.array, off * 3); if (geo.attributes.uv) uv.set(geo.attributes.uv.array, off * 2); off += n;
+      });
+      var bg = new T.BufferGeometry(); bg.setAttribute("position", new T.BufferAttribute(pos, 3)); bg.setAttribute("normal", new T.BufferAttribute(nor, 3)); bg.setAttribute("uv", new T.BufferAttribute(uv, 2));
+      var me = new T.Mesh(bg, b.m); g.add(me);
+    });
+  }
+
   /* ================= EXPORT ================= */
   ITEMS.forEach(function (x) { if (!x.o.both && !x.o.indoor) x.o.garden = 1; });
   window.YYJardin = {
-    GD: GD, CATS: CATS, CATS_B: CATS_B, ITEMS: ITEMS, F2: F2, dezfight: dezfight, stairCfg: stairCfg, size: size, shell: shell, dayInfo: dayInfo, force: function (v) { FORCE = v; },
+    GD: GD, CATS: CATS, CATS_B: CATS_B, ITEMS: ITEMS, F2: F2, dezfight: dezfight, merge: merge, stairCfg: stairCfg, size: size, shell: shell, dayInfo: dayInfo, force: function (v) { FORCE = v; },
     EXT_PRICES: [80, 140, 220, 320, 450], FLOOR2_PRICE: 500,
     attach: function (c, B) { var H = mk(c); ITEMS.forEach(function (x) { var f = BLD[x.id]; if (f) B[x.id] = function (g) { f(g, H); }; }); }
   };

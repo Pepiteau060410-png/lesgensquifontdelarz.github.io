@@ -262,7 +262,7 @@
     var SZ = shell.size, F2 = YYJ.F2; if (H.floor2) ceil.visible = false; YYJ.dezfight(room);
 
     /* lumieres */
-    var pls = []; for (var i = 0; i < 8; i++) { var pl = new T.PointLight(0xffffff, 0, 8); scene.add(pl); pls.push(pl); }
+    var pls = []; for (var i = 0; i < 4; i++) { var pl = new T.PointLight(0xffffff, 0, 8); scene.add(pl); pls.push(pl); }
 
     /* constructeurs de meubles */
     var C = { red: L(0xb02a2a), red2: L(0x8a1c1c), pink: L(0xe87aa8), blue: L(0x2f5ea8), blue2: L(0x244a86), white: L(0xf4efe4), black: L(0x1c1c22), gray: L(0x5a5a64), gold: G(0xe8b830), goldL: L(0xe8b830), green: L(0x3a8a3a), terra: L(0xb4602f), yellow: L(0xf2d030), orange: L(0xf08a20), purple: L(0x7a3aa8), metal: L(0x9a9aa8), cream: L(0xe8dcb8), tan: L(0xc9a060), glow: G(0xffe9a8), glowO: G(0xff9a3a), glowP: G(0xff5ae0), screen: G(0x7fe8ff), brown: L(0x6a4527) };
@@ -337,7 +337,7 @@
     function layoutAll() { objs.forEach(layout); }
     var animL = [], shadowM = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .3, depthWrite: false });
     function make(p) {
-      var d = BY[p.id], o = new T.Group(), g = new T.Group(); d.b(g); YYJ.dezfight(g); o.add(g); o.userData = { p: p, def: d, inner: g };
+      var d = BY[p.id], o = new T.Group(), g = new T.Group(); d.b(g); YYJ.dezfight(g); YYJ.merge(g, T); o.add(g); o.userData = { p: p, def: d, inner: g };
       if (d.garden && !d.flat && !d.ramp && !d.plat && !d.small && !d.door) { var sd = new T.Mesh(new T.CircleGeometry(Math.max(d.w, d.d) * .7 + .12, 10), shadowM); sd.rotation.x = -Math.PI / 2; sd.position.y = .06; o.add(sd); }
       scene.add(o); objs.push(o); layout(o); return o;
     }

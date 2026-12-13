@@ -366,7 +366,7 @@
       SX.cad();
       var i = 0, tm = 0, m = showModal('<div class="box" id="cb"></div>'), cb = m.querySelector("#cb");
       function view() {
-        var last = i >= CADEF_STEPS.length - 1;
+        var last = i >= CADEF_STEPS.length - 1; try { if (window.YYQuest) { YYQuest.flag("cadef_seen"); if (last) YYQuest.flag("cadef_heard"); } } catch (e) {}
         cb.innerHTML = '<h3>Cadef</h3><div class="cnt" style="color:#a02a9a">Coince entre plusieurs dimensions</div><div class="emp"></div><div class="row"></div>';
         var emp = cb.querySelector(".emp"), pc = document.createElement("canvas"); pc.width = CADEF.width; pc.height = CADEF.height; pc.getContext("2d").drawImage(CADEF, 0, 0); emp.appendChild(pc);
         var sd = document.createElement("div"); sd.className = "say"; sd.innerHTML = "<b>Cadef</b><span></span>"; emp.appendChild(sd);
@@ -381,6 +381,12 @@
     }
     function palais() {
       SX.cad(); closeModal();
+      if (window.YYQuest && YYQuest.palace) {
+        var pf = document.createElement("div"); pf.className = "ov"; pf.style.cssText = "background:#fff;padding:0;z-index:60;opacity:0;transition:opacity .7s";
+        $("w").appendChild(pf); modal = pf; requestAnimationFrame(function () { pf.style.opacity = "1"; });
+        YYQuest.palace(pf, function () { SX.tap(); closeModal(); }, { sprite: CADEF, talk: function () { SX.talk(); }, tap: function () { SX.tap(); } });
+        return;
+      }
       var f = document.createElement("div"); f.className = "ov"; f.style.cssText = "background:#fff;padding:0;z-index:60;opacity:0;transition:opacity .7s";
       f.innerHTML = '<button type="button" id="px" aria-label="Sortir du palais infini" style="position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#c4c4c4;border:1px solid #e4e4e4;box-shadow:none;font:12px \'Courier New\',monospace;letter-spacing:.06em;min-height:36px;padding:6px 14px">sortir</button>';
       $("w").appendChild(f); modal = f; requestAnimationFrame(function () { f.style.opacity = "1"; });

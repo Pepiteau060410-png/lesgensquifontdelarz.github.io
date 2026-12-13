@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   if (window.__yyCursors || typeof Peer === "undefined") return;
-  var HOST_ID = "articleland-curseurs-lobby-v1", MAX = 20, SEND_MS = 100, STALE_MS = 6000;
-  var me = { id: null, x: -1, y: -1, name: "", col: 0, touched: false };
+  var HOST_ID = "articleland-curseurs-lobby-v2", MAX = 20, SEND_MS = 100, STALE_MS = 6000;
+  var me = { id: null, cx: -1, cy: -1, name: "", col: 0, touched: false };
   var peer = null, role = "solo", conns = {}, hostConn = null, others = {}, retryT = null;
 
   try { var prof = JSON.parse(localStorage.getItem("yyMpProfile") || "null"); me.name = prof && prof.n ? String(prof.n) : ""; } catch (e) {}
@@ -19,13 +19,17 @@
   function place(e) {
     var t = e.touches && e.touches[0] ? e.touches[0] : e;
     if (t.clientX == null) return;
-    me.x = t.clientX / innerWidth; me.y = t.clientY / innerHeight; me.touched = true;
+    me.cx = t.clientX; me.cy = t.clientY; me.touched = true;
   }
   addEventListener("mousemove", place, { passive: true });
   addEventListener("touchmove", place, { passive: true });
   addEventListener("touchstart", place, { passive: true });
-  document.addEventListener("mouseleave", function () { me.x = -1; me.y = -1; });
+  document.addEventListener("mouseleave", function () { me.cx = -1; me.cy = -1; });
 
+  /* position "dans la page" : fraction de la taille totale du document (defilement compris), pour que la souris suive le scroll de chacun */
+  function docSize() { var de = document.documentElement, b = document.body; return { w: Math.max(de.scrollWidth, b ? b.scrollWidth : 0, innerWidth, 1), h: Math.max(de.scrollHeight, b ? b.scrollHeight : 0, innerHeight, 1) }; }
+  function myPos() { if (me.cx < 0 || me.cy == null) return [-1, -1]; var s = docSize(); return [(me.cx + (window.pageXOffset || 0)) / s.w, (me.cy + (window.pageYOffset || 0)) / s.h]; }
+  var DS = docSize(), dsT = 0;
   function color(h) { return "hsl(" + h + ",90%,55%)"; }
   function makeNode(o) {
     var n = document.createElement("div");
@@ -43,13 +47,13 @@
   function remove(id) { var o = others[id]; if (!o) return; if (o.node.parentNode) o.node.parentNode.removeChild(o.node); delete others[id]; }
   function clearAll() { Object.keys(others).forEach(remove); }
   function render() {
-    var now = performance.now();
+    var now = performance.now(); if (now - dsT > 400) { DS = docSize(); dsT = now; }
     Object.keys(others).forEach(function (id) {
       var o = others[id];
       if (now - o.seen > STALE_MS) { remove(id); return; }
       if (o.x < 0) { o.node.style.opacity = "0"; return; }
       o.node.style.opacity = "1";
-      o.node.style.transform = "translate(" + Math.round(o.x * innerWidth) + "px," + Math.round(o.y * innerHeight) + "px)";
+      o.node.style.transform = "translate(" + Math.round(o.x * DS.w - (window.pageXOffset || 0)) + "px," + Math.round(o.y * DS.h - (window.pageYOffset || 0)) + "px)";
     });
     requestAnimationFrame(render);
   }
@@ -105,9 +109,10 @@
   }
 
   setInterval(function () {
-    if (role === "client") safeSend(hostConn, { t: "m", x: me.x, y: me.y });
+    var mp = myPos();
+    if (role === "client") safeSend(hostConn, { t: "m", x: mp[0], y: mp[1] });
     else if (role === "host") {
-      var now = performance.now(), list = [[HOST_ID, me.name, me.col, me.x, me.y]];
+      var now = performance.now(), list = [[HOST_ID, me.name, me.col, mp[0], mp[1]]];
       Object.keys(conns).forEach(function (k) { var e = conns[k]; if (now - e.seen < STALE_MS * 2) list.push([k, e.name, e.col, e.x, e.y]); });
       Object.keys(conns).forEach(function (k) { safeSend(conns[k].c, { t: "st", p: list }); });
       list.forEach(function (q) { if (q[0] !== HOST_ID) upsert(q[0], q[1], q[2], q[3], q[4]); });

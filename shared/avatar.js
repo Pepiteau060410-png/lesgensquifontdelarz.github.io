@@ -1,0 +1,117 @@
+/* =====================================================================
+   AVATAR DETAILLE ET ANIME (multijoueur lobby + monde 3D)
+   YYAvatar.build(T, { col, skin, hair, mat }) -> THREE.Group
+     - mat(couleur) : fabrique un materiau (celui du jeu, avec le rendu PS1)
+     - g.userData.av.top : groupe auquel accrocher chapeau / lunettes / sac a dos
+   YYAvatar.animate(g, dt, vitesse, enLAir, assis) : marche, course, saut, assis, respiration
+   Repere : l'avant du personnage est -z ; la position du groupe = les pieds (ou le sol sous le siege)
+   ===================================================================== */
+(function () {
+  "use strict";
+  if (window.YYAvatar) return;
+
+  /* ---- apparence personnalisable (styliste du chateau) : cheveux, yeux, accessoires gratuits ---- */
+  var LOOK = {
+    hair: ["Court", "Chauve", "Long", "Queue de cheval", "Pics", "Afro", "Couettes", "Bol", "Crête", "Chignon"],
+    hairC: { n: ["Brun", "Noir", "Blond", "Roux", "Gris", "Blanc", "Rose", "Bleu", "Vert", "Violet", "Rouge", "Turquoise"], h: ["#4a2f1a", "#1a1a22", "#d8b040", "#b04a22", "#8a8a96", "#f4f4f4", "#ff6ac8", "#3a7ad8", "#3ab05a", "#9a4ae0", "#d42a1e", "#40d8d0"] },
+    eye: ["Normaux", "Grands", "Petits points", "Contents", "Fâchés", "Fatigués", "Cyclope"],
+    eyeC: { n: ["Noir", "Marron", "Bleu", "Vert", "Gris", "Violet", "Rouge", "Or", "Rose", "Turquoise"], h: ["#1a1a22", "#5a3a22", "#3a7ad8", "#3ab05a", "#8a8a96", "#9a4ae0", "#d42a1e", "#e8b830", "#ff6ac8", "#40d8d0"] },
+    acc: ["Écharpe", "Nœud papillon", "Barbe", "Moustache", "Collier", "Cape", "Boucles d'oreilles", "Cache-œil", "Nez de clown", "Joues roses"]
+  };
+  function hx(s) { return parseInt(String(s).replace("#", ""), 16); }
+  function lk(o) { var l = o.look || {}; function c(v, n) { v = v | 0; return v < 0 ? 0 : v >= n ? n - 1 : v; } return { hr: c(l.hr, LOOK.hair.length), hc: c(l.hc, LOOK.hairC.h.length), ey: c(l.ey, LOOK.eye.length), ec: c(l.ec, LOOK.eyeC.h.length), ac: Math.max(0, l.ac | 0) & ((1 << LOOK.acc.length) - 1) }; }
+
+  function build(T, o) {
+    o = o || {}; var mat = o.mat, col = o.col == null ? 0x3a7ad8 : o.col, skin = o.skin == null ? 0xf0c8a0 : o.skin, hair = o.hair == null ? 0x4a2f1a : o.hair;
+    var g = new T.Group(), rig = new T.Group(); g.add(rig);
+    function bx(parent, w, h, d, x, y, z, c) { var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); parent.add(m); return m; }
+    var lean = new T.Group(); lean.position.set(0, .62, 0); rig.add(lean);
+    var top = new T.Group(); top.position.set(0, -.62, 0); lean.add(top);   /* tout ce qui est au-dessus des hanches, en coordonnees « sol » */
+    var pants = 0x2a2a38, shoe = 0x2a1a14, belt = 0x5a3a22, sleeve = col;
+    /* bassin + torse */
+    bx(rig, .74, .22, .46, 0, .63, 0, pants); bx(top, .82, .06, .52, 0, .76, 0, belt); bx(top, .1, .08, .02, 0, .76, -.265, 0xe8b830);
+    bx(top, .8, .74, .5, 0, 1.14, 0, col); bx(top, .84, .06, .54, 0, 1.5, 0, col); bx(top, .18, .26, .02, 0, 1.18, -.26, (col ^ 0x303030) & 0xffffff);
+    [1.28, 1.08, .9].forEach(function (y) { bx(top, .05, .05, .02, 0, y, -.265, 0xf4efe4); });
+    /* cou + tete */
+    bx(top, .2, .12, .2, 0, 1.58, 0, skin);
+    var head = bx(top, .55, .55, .55, 0, 1.84, 0, skin), L = lk(o), hairC = o.look ? hx(LOOK.hairC.h[L.hc]) : hair, eyeC = hx(LOOK.eyeC.h[L.ec]), dark = 0x1a1a22, ac = L.ac;
+    /* nez + bouche */
+    bx(top, .1, .08, .05, 0, 1.78, -.3, ((skin & 0xfefefe) >> 1) + 0x303030 & 0xffffff); bx(top, .16, .035, .02, 0, 1.68, -.28, 0x8a3a3a);
+    /* yeux */
+    [-1, 1].forEach(function (s) {
+      var x = s * .13, e = L.ey, m;
+      if (e === 0) { bx(top, .1, .1, .02, x, 1.88, -.28, 0xffffff); bx(top, .05, .07, .03, x, 1.87, -.29, eyeC); }
+      else if (e === 1) { bx(top, .14, .15, .02, x, 1.88, -.28, 0xffffff); bx(top, .09, .11, .03, x, 1.87, -.29, eyeC); bx(top, .03, .03, .035, x + .02, 1.9, -.295, 0xffffff); }
+      else if (e === 2) { bx(top, .06, .06, .03, x, 1.87, -.285, eyeC); }
+      else if (e === 3) { bx(top, .12, .03, .02, x, 1.86, -.285, dark); bx(top, .03, .04, .02, x - s * .05, 1.88, -.285, dark); bx(top, .03, .04, .02, x + s * .05, 1.88, -.285, dark); }
+      else if (e === 4) { bx(top, .1, .09, .02, x, 1.87, -.28, 0xffffff); bx(top, .05, .07, .03, x, 1.86, -.29, eyeC); m = bx(top, .15, .035, .02, x, 1.96, -.29, hairC); m.rotation.z = -s * .4; }
+      else if (e === 5) { bx(top, .1, .06, .02, x, 1.86, -.28, 0xffffff); bx(top, .05, .05, .03, x, 1.855, -.29, eyeC); bx(top, .12, .035, .025, x, 1.9, -.29, (skin & 0xfefefe) >> 1); }
+    });
+    if (L.ey === 6) { bx(top, .22, .2, .02, 0, 1.88, -.28, 0xffffff); bx(top, .13, .15, .03, 0, 1.88, -.29, eyeC); bx(top, .06, .09, .035, 0, 1.88, -.3, dark); }
+    if (L.ey !== 4 && L.ey !== 6) { bx(top, .1, .04, .02, -.13, 1.97, -.285, hairC); bx(top, .1, .04, .02, .13, 1.97, -.285, hairC); }
+    /* cheveux */
+    var cap = function () { bx(top, .6, .14, .6, 0, 2.15, 0, hairC); }, shortSide = function () { bx(top, .6, .3, .12, 0, 1.98, .24, hairC); bx(top, .12, .22, .5, -.29, 2.02, 0, hairC); bx(top, .12, .22, .5, .29, 2.02, 0, hairC); };
+    switch (L.hr) {
+      case 0: cap(); shortSide(); break;
+      case 1: break;
+      case 2: cap(); bx(top, .12, .75, .5, -.29, 1.78, 0, hairC); bx(top, .12, .75, .5, .29, 1.78, 0, hairC); bx(top, .6, .9, .12, 0, 1.68, .27, hairC); break;
+      case 3: cap(); shortSide(); bx(top, .14, .14, .14, 0, 2.02, .34, 0xd9362b); bx(top, .16, .55, .16, 0, 1.72, .4, hairC); break;
+      case 4: cap(); shortSide(); [[-.2, .2], [-.1, .32], [0, .4], [.1, .32], [.2, .2]].forEach(function (p) { bx(top, .1, p[1], .1, p[0], 2.22 + p[1] / 2, 0, hairC); }); break;
+      case 5: bx(top, .95, .62, .95, 0, 2.3, 0, hairC); bx(top, .9, .55, .5, 0, 1.95, .25, hairC); bx(top, .12, .3, .5, -.44, 2.0, 0, hairC); bx(top, .12, .3, .5, .44, 2.0, 0, hairC); break;
+      case 6: cap(); shortSide(); [-1, 1].forEach(function (s) { bx(top, .22, .08, .22, s * .42, 2.0, 0, 0xd9362b); bx(top, .2, .5, .2, s * .42, 1.72, 0, hairC); }); break;
+      case 7: cap(); bx(top, .6, .14, .1, 0, 2.03, -.28, hairC); bx(top, .12, .32, .5, -.29, 1.95, 0, hairC); bx(top, .12, .32, .5, .29, 1.95, 0, hairC); bx(top, .6, .38, .12, 0, 1.94, .26, hairC); break;
+      case 8: bx(top, .12, .3, .62, 0, 2.27, 0, hairC); bx(top, .1, .1, .45, 0, 2.43, 0, hairC); break;
+      case 9: cap(); shortSide(); bx(top, .28, .28, .28, 0, 2.4, .06, hairC); break;
+    }
+    /* accessoires gratuits (bits) */
+    var RED = 0xd9362b, GOLD = 0xffd24a;
+    if (ac & 1) { bx(top, .88, .16, .58, 0, 1.5, 0, RED); bx(top, .18, .5, .06, .2, 1.22, -.3, RED); }
+    if (ac & 2) { bx(top, .1, .1, .06, -.1, 1.47, -.27, RED); bx(top, .1, .1, .06, .1, 1.47, -.27, RED); bx(top, .06, .06, .07, 0, 1.47, -.27, 0x8a1c1c); }
+    if (ac & 4) { bx(top, .5, .2, .1, 0, 1.64, -.27, hairC); bx(top, .34, .14, .1, 0, 1.53, -.27, hairC); }
+    if (ac & 8) { bx(top, .3, .06, .05, 0, 1.745, -.3, hairC); }
+    if (ac & 16) { bx(top, .44, .04, .04, 0, 1.44, -.27, GOLD); bx(top, .1, .1, .04, 0, 1.34, -.28, GOLD); }
+    if (ac & 32) { bx(top, .84, 1.0, .06, 0, 1.0, .33, 0x8a1c3a); bx(top, .92, .1, .52, 0, 1.5, 0, 0x8a1c3a); }
+    if (ac & 64) { bx(top, .05, .14, .05, -.29, 1.72, 0, GOLD); bx(top, .05, .14, .05, .29, 1.72, 0, GOLD); }
+    if (ac & 128) { bx(top, .16, .14, .03, .13, 1.88, -.295, 0x111111); bx(top, .57, .03, .57, 0, 1.98, 0, 0x111111); }
+    if (ac & 256) { bx(top, .11, .11, .08, 0, 1.79, -.32, 0xe02020); }
+    if (ac & 512) { bx(top, .1, .06, .02, -.17, 1.77, -.285, 0xff7a90); bx(top, .1, .06, .02, .17, 1.77, -.285, 0xff7a90); }
+
+    /* bras (epaule -> coude) */
+    var arms = [];
+    [-1, 1].forEach(function (s) {
+      var sh = new T.Group(); sh.position.set(s * .53, 1.44, 0); top.add(sh); bx(sh, .2, .4, .22, 0, -.2, 0, sleeve);
+      var el = new T.Group(); el.position.set(0, -.4, 0); sh.add(el); bx(el, .18, .34, .2, 0, -.17, 0, skin); bx(el, .19, .12, .22, 0, -.4, 0, skin);
+      arms.push([sh, el]);
+    });
+    /* jambes (hanche -> genou) */
+    var legs = [];
+    [-1, 1].forEach(function (s) {
+      var hip = new T.Group(); hip.position.set(s * .2, .52, 0); rig.add(hip); bx(hip, .31, .27, .35, 0, -.135, 0, pants);
+      var kn = new T.Group(); kn.position.set(0, -.27, 0); hip.add(kn); bx(kn, .28, .17, .32, 0, -.1, 0, pants); bx(kn, .3, .08, .44, 0, -.2, -.05, shoe); bx(kn, .3, .03, .46, 0, -.255, -.05, 0x111111);
+      legs.push([hip, kn]);
+    });
+    g.userData.av = { rig: rig, lean: lean, top: top, head: head, arms: arms, legs: legs, ph: 0, t: 0, st: { sp: 0, air: 0, sit: 0, run: 0 } };
+    return g;
+  }
+  function ease(o, k, v, f) { o.rotation[k] += (v - o.rotation[k]) * f; }
+  function animate(g, dt, sp, air, sit) {
+    var a = g && g.userData && g.userData.av; if (!a) return; dt = Math.min(.1, dt || .016); a.t += dt;
+    var s = a.st, k = Math.min(1, dt * 12);
+    s.sp += ((sp || 0) - s.sp) * Math.min(1, dt * 9); s.air += ((air ? 1 : 0) - s.air) * Math.min(1, dt * 14); s.sit += ((sit ? 1 : 0) - s.sit) * Math.min(1, dt * 9);
+    var run = Math.max(0, Math.min(1, (s.sp - 4.2) / 2)), walk = Math.max(0, Math.min(1, s.sp / 2.4)) * (1 - s.air) * (1 - s.sit);
+    a.ph += dt * (s.sp > .2 ? 5.2 + s.sp * 1.05 : 0);
+    var sw = Math.sin(a.ph), sw2 = Math.sin(a.ph + Math.PI), amp = (.55 + run * .5) * walk, bend = (.25 + run * .5) * walk;
+    var armAmp = (.5 + run * .55) * walk, br = Math.sin(a.t * 1.7) * .02;
+    var L = a.legs, A = a.arms, jump = s.air, sitv = s.sit;
+    /* jambes */
+    ease(L[0][0], "x", sw * amp * (1 - jump) * (1 - sitv) + jump * .45 + sitv * 1.5, k); ease(L[1][0], "x", sw2 * amp * (1 - jump) * (1 - sitv) + jump * .2 + sitv * 1.5, k);
+    ease(L[0][1], "x", -Math.max(0, -sw) * bend * (1 - jump) * (1 - sitv) - jump * .95 - sitv * 1.5, k); ease(L[1][1], "x", -Math.max(0, -sw2) * bend * (1 - jump) * (1 - sitv) - jump * .75 - sitv * 1.5, k);
+    /* bras */
+    ease(A[0][0], "x", sw2 * armAmp * (1 - jump) * (1 - sitv) + jump * 2.5 + sitv * .5 + br, k); ease(A[1][0], "x", sw * armAmp * (1 - jump) * (1 - sitv) + jump * 2.3 + sitv * .5 - br, k);
+    ease(A[0][1], "x", .22 + run * .9 * walk + jump * .2 + sitv * 1.0, k); ease(A[1][1], "x", .22 + run * .9 * walk + jump * .2 + sitv * 1.0, k);
+    ease(A[0][0], "z", -.06 - jump * .5, k); ease(A[1][0], "z", .06 + jump * .5, k);
+    /* buste : penche en courant, respire, rebondit */
+    ease(a.lean, "x", -.04 - run * .22 * walk - jump * .05 + sitv * .06, k); a.rig.position.y += ((Math.abs(Math.sin(a.ph * 2)) * .04 * walk + Math.sin(a.t * 1.7) * .008 - sitv * .08) - a.rig.position.y) * k;
+  }
+  window.YYAvatar = { build: build, animate: animate, LOOK: LOOK };
+})();

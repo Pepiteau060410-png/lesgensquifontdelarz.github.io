@@ -327,8 +327,8 @@
     bx(8, .5, 3, ws(2, 1), 0, .25, 0, pg); [-1, 1].forEach(function (s) { cy(.75, .9, 7.6, 8, ws(1, 3), s * 2.9, 4.3, 0, pg); bx(2, .6, 2, GOLD, s * 2.9, 8.4, 0, pg); cy(.5, .5, 1.2, 6, WIN_GOLD, s * 2.9, 9.4, 0, pg); });
     M(new THREE.TorusGeometry(2.9, .5, 5, 12, PI), GOLD, 0, 8.2, 0, pg); bx(5.8, 7.6, .2, gm, 0, 4.3, 0, pg); M(new THREE.CircleGeometry(2.9, 12, 0, PI), gm, 0, 8.1, 0, pg);
     var rg = M(new THREE.TorusGeometry(1.9, .14, 4, 10), glow(0xffffff), 0, 5.2, .3, pg); portals.push({ m: gm, c: gc, r: rg, o: i });
-    bx(4, .9, .14, label(i===0?"I - DALLES FRIABLES":i===1?"II - DUEL":i===4?"V - MAISON":"PORTAIL " + RN[i], 192, 36, "#2a1a3a", "#ffd24a", 17), 0, 11.1, 0, pg);
-    obb(px, pz, pg.rotation.y, 0, 0, 4.1, 1.6); (function (n, q) { spot(px, pz, 8.5, n===0?"Dalles friables":n===1?"Duel à l’épée":n===4?"Maison (inviter le lobby)":"Portail " + RN[n], function () { if(n===0)crumblePortal();else if(n===1)duPortal();else if(n===4)housePortal();else say("Portail " + RN[n], q); }); })(i, PQ[i]);
+    bx(4, .9, .14, label(i===0?"I - DALLES FRIABLES":i===1?"II - DUEL":i===2?"III - MONDE 3D":i===4?"V - MAISON":"PORTAIL " + RN[i], 192, 36, "#2a1a3a", "#ffd24a", 17), 0, 11.1, 0, pg);
+    obb(px, pz, pg.rotation.y, 0, 0, 4.1, 1.6); (function (n, q) { spot(px, pz, 8.5, n===0?"Dalles friables":n===1?"Duel à l’épée":n===2?"Monde 3D (forêt, Articleland, port, île…)":n===4?"Maison (inviter le lobby)":"Portail " + RN[n], function () { if(n===0)crumblePortal();else if(n===1)duPortal();else if(n===2)world3dPortal();else if(n===4)housePortal();else say("Portail " + RN[n], q); }); })(i, PQ[i]);
   }
 
   /* ---------- chateaux & cathedrales ---------- */
@@ -617,9 +617,9 @@
   var MPCOL = [0xff4a5a, 0x4ab0ff, 0xffd24a, 0xb06aff, 0x4aff9a, 0xff8a3a, 0xff6ac8, 0x7affea, 0xffffff, 0x2b2b3a, 0x8a5a31, 0x78cc58].concat(COSM.colors.map(function (x) { return hexInt(x.c); }));
   var MPSKIN = [0xf0c8a0, 0xffe0c8, 0xd9a066, 0x8d5524, 0x78cc58, 0xb8a0e8].concat(COSM.skins.map(function (x) { return hexInt(x.c); }));   /* teints (memes indices que chez le styliste d'Articleland) */
   var MP = { peer: null, role: "solo", hostConn: null, conns: {}, me: null, others: {}, lastHostMsg: 0, retryT: null, joinT: null, name: "Voyageur-" + Math.floor(1000 + Math.random() * 9000), col: MPCOL[Math.floor(Math.random() * MPCOL.length)], on: false };
-  MP.st = [0, 0, 0, 0, 0, 0];   /* [teint, chapeau, effet, visage, dos, compagnon] */
+  MP.st = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   /* [teint, chapeau, effet, visage, dos, compagnon] */
   function mpClamp(v, a, b) { v = v | 0; return v < a ? a : v > b ? b : v; }
-  function mpSt(a) { a = Array.isArray(a) ? a : []; return [mpClamp(a[0], 0, MPSKIN.length - 1), mpClamp(a[1], 0, MPFREEN.hats - 1 + COSM.hats.length), mpClamp(a[2], 0, MPFREEN.fx - 1 + COSM.fx.length), mpClamp(a[3], 0, COSM.glasses.length), mpClamp(a[4], 0, COSM.backs.length), mpClamp(a[5], 0, COSM.pets.length)]; }
+  function mpSt(a) { a = Array.isArray(a) ? a : []; return [mpClamp(a[0], 0, MPSKIN.length - 1), mpClamp(a[1], 0, MPFREEN.hats - 1 + COSM.hats.length), mpClamp(a[2], 0, MPFREEN.fx - 1 + COSM.fx.length), mpClamp(a[3], 0, COSM.glasses.length), mpClamp(a[4], 0, COSM.backs.length), mpClamp(a[5], 0, COSM.pets.length), mpClamp(a[6], 0, YYAvatar.LOOK.hair.length - 1), mpClamp(a[7], 0, YYAvatar.LOOK.hairC.h.length - 1), mpClamp(a[8], 0, YYAvatar.LOOK.eye.length - 1), mpClamp(a[9], 0, YYAvatar.LOOK.eyeC.h.length - 1), mpClamp(a[10], 0, (1 << YYAvatar.LOOK.acc.length) - 1)]; }
   /* profil du joueur : { n: pseudo, c: couleur de tenue, s: teint, h: chapeau, p: effet de particules }
      - vient du site principal (styliste du chateau d'Articleland) via l'adresse (#yyp=...), puis est garde dans la memoire du navigateur */
   (function () {
@@ -629,7 +629,7 @@
     try { prof = raw ? JSON.parse(raw) : null; } catch (e) { prof = null; }
     if (!prof || typeof prof !== "object") return;
     var n = String(prof.n == null ? "" : prof.n).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16);
-    var clean = { n: n, c: mpClamp(prof.c, 0, MPCOL.length - 1) }; var sv = mpSt([prof.s, prof.h, prof.p, prof.g, prof.b, prof.k]); clean.s = sv[0]; clean.h = sv[1]; clean.p = sv[2]; clean.g = sv[3]; clean.b = sv[4]; clean.k = sv[5];
+    var clean = { n: n, c: mpClamp(prof.c, 0, MPCOL.length - 1) }; var sv = mpSt([prof.s, prof.h, prof.p, prof.g, prof.b, prof.k, prof.hr, prof.hc, prof.ey, prof.ec, prof.ac]); clean.s = sv[0]; clean.h = sv[1]; clean.p = sv[2]; clean.g = sv[3]; clean.b = sv[4]; clean.k = sv[5]; clean.hr = sv[6]; clean.hc = sv[7]; clean.ey = sv[8]; clean.ec = sv[9]; clean.ac = sv[10];
     if (n) MP.name = n;
     MP.col = MPCOL[clean.c]; MP.st = sv; MP.styled = true;
     if (fromHash) {
@@ -705,30 +705,27 @@
   }
   function mkAvatar(name, col, st) {
     st = mpSt(st);
-    var g = new THREE.Group();
-    var body = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.0, .5), flat(col)); body.position.y = 1.0; g.add(body);
-    var legs = new THREE.Mesh(new THREE.BoxGeometry(.7, .5, .45), flat(0x2a2a38)); legs.position.y = .25; g.add(legs);
-    var head = new THREE.Mesh(new THREE.BoxGeometry(.55, .55, .55), flat(MPSKIN[st[0]])); head.position.y = 1.8; g.add(head);
-    mpHat(g, st[1]);
-    if (st[3]) mpBoxes(g, COSM.glasses[st[3] - 1].b);
-    if (st[4]) mpBoxes(g, COSM.backs[st[4] - 1].b);
+    var hs = 0; String(name || "").split("").forEach(function (ch) { hs = (hs * 31 + ch.charCodeAt(0)) | 0; });
+    var g = YYAvatar.build(THREE, { col: col, skin: MPSKIN[st[0]], hair: [0x4a2f1a, 0x1a1a22, 0xc8a040, 0xa84a2a, 0x7a7a8a][Math.abs(hs) % 5], look: st[6] || st[7] || st[8] || st[9] || st[10] ? { hr: st[6], hc: st[7], ey: st[8], ec: st[9], ac: st[10] } : { hr: Math.abs(hs) % 5 === 2 ? 2 : 0, hc: [0, 1, 2, 3, 4][Math.abs(hs) % 5], ey: 0, ec: 0, ac: 0 }, mat: flat }), top = g.userData.av.top;
+    mpHat(top, st[1]);
+    if (st[3]) mpBoxes(top, COSM.glasses[st[3] - 1].b);
+    if (st[4]) mpBoxes(top, COSM.backs[st[4] - 1].b);
     if (st[5]) { var pg = new THREE.Group(); mpBoxes(pg, COSM.pets[st[5] - 1].b); pg.position.set(.95, 0, .2); g.add(pg); g.userData.pet = pg; }
-    var vis = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .1), flat(0x222233)); vis.position.set(0, 1.85, -.3); g.add(vis);
     var tag = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .42), label(nA(name), 256, 40, "#2a1a3a", "#ffd24a", 16)); tag.position.y = 2.9; tag.material.side = THREE.DoubleSide; g.add(tag);
     g.userData.tag = tag; if (st[2]) { g.userData.fx = mkFx(st[2]); g.add(g.userData.fx.pts); } scene.add(g); return g;
   }
   function mkAvatarSafe(name, col, st) {
     try { return mkAvatar(name, col, st); } catch (e) { try { console.error("avatar", e); } catch (x) {} return mkAvatar(name, col, [0, 0, 0]); }
   }
-  function mpUpsert(id, name, col, x, y, z, yaw, st) {
+  function mpUpsert(id, name, col, x, y, z, yaw, st, sit) {
     var o = MP.others[id];
     if (!o) { o = MP.others[id] = { id: id, name: name, col: col, x: x, y: y, z: z, yaw: yaw, g: mkAvatarSafe(name, col, st) }; o.g.position.set(x, y, z); mpStatus(); }
-    o.tx = x; o.ty = y; o.tz = z; o.tyaw = yaw; o.seen = performance.now();
+    o.tx = x; o.ty = y; o.tz = z; o.tyaw = yaw; o.sit = sit ? 1 : 0; o.seen = performance.now();
   }
   function mpRemove(id) { var o = MP.others[id]; if (!o) return; scene.remove(o.g); delete MP.others[id]; mpStatus(); }
   function mpClearAll() { Object.keys(MP.others).forEach(mpRemove); }
   function mpSafeSend(c, d) { try { if (c && c.open) c.send(d); } catch (e) {} }
-  function mpMe() { return [camera.position.x, +(camera.position.y - 1.7).toFixed(2), camera.position.z, yaw]; }
+  function mpMe() { var sit = (HS.active && HS.sit) ? 1 : 0, y = camera.position.y - 1.7; if (sit) y = HS.sit.y - (HS.sit.o.userData.def.seat || .45); return [camera.position.x, +y.toFixed(2), camera.position.z, yaw, sit]; }
   function mpSendFx() { var d = { t: "fx" }; if (MP.role === "client") mpSafeSend(MP.hostConn, d); else if (MP.role === "host") Object.keys(MP.conns).forEach(function (k) { mpSafeSend(MP.conns[k].c, d); }); }
   function mpDestroyPeer() { try { if (MP.peer) MP.peer.destroy(); } catch (e) {} MP.peer = null; MP.hostConn = null; MP.conns = {}; }
 
@@ -776,7 +773,7 @@
       if (d && d.t === "hi") { MP.conns[c.peer] = { c: c, name: String(d.name || "?").replace(/[\u0000-\u001f<>]/g, "").slice(0, 20), col: d.col | 0, st: mpSt(d.st), seen: performance.now() }; mpUpsert(c.peer, MP.conns[c.peer].name, MP.conns[c.peer].col, 0, 0, 22, 0, MP.conns[c.peer].st); mpStatus(); chSys(MP.conns[c.peer].name + ' a rejoint le lobby'); if (HSS) mpSafeSend(c, { t: "hsinv", o: HSS.o, n: HSS.n, h: HSS.h }); }
       else if (d && d.t === "hsreq" && e) { hsHostOpen(c.peer, e.name, d.h); }
       else if (d && d.t === "hsend" && e) { hsHostClose(c.peer); }
-      else if (d && d.t === "pos" && e) { e.seen = performance.now(); mpUpsert(c.peer, e.name, e.col, +d.x || 0, +d.y || 0, +d.z || 0, +d.yaw || 0, e.st); }
+      else if (d && d.t === "pos" && e) { e.seen = performance.now(); mpUpsert(c.peer, e.name, e.col, +d.x || 0, +d.y || 0, +d.z || 0, +d.yaw || 0, e.st, d.s | 0); }
       else if(d && d.t==='crrequest' && e && !CR.active){crLaunch(d.kind);}
       else if(d && d.t==='duhit' && e){duHit(c.peer,d.rid);}
       else if(d && d.t==='dublock' && e){duBlock(c.peer,d.rid,!!d.on);}
@@ -793,7 +790,7 @@
     if (!d) return;
     if (d.t === "st") {
       var seen = {};
-      d.p.forEach(function (q) { if (q[0] === MP.me) return; seen[q[0]] = 1; mpUpsert(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]); });
+      d.p.forEach(function (q) { if (q[0] === MP.me) return; seen[q[0]] = 1; mpUpsert(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]); });
       Object.keys(MP.others).forEach(function (k) { if (!seen[k]) mpRemove(k); });
       hsRecvState(d.hs);
     } else if(d.t==='hsinv'){hsRecvInv(d);}
@@ -808,11 +805,11 @@
     if (!MP.on) return;
     var m = mpMe(), now = performance.now();
     if (MP.role === "client") {
-      mpSafeSend(MP.hostConn, { t: "pos", x: m[0], y: m[1], z: m[2], yaw: m[3] });
+      mpSafeSend(MP.hostConn, { t: "pos", x: m[0], y: m[1], z: m[2], yaw: m[3], s: m[4] });
       if (now - MP.lastHostMsg > 8000) mpHostLost();
     } else if (MP.role === "host") {
-      var list = [[HOST_ID, MP.name, MP.col, m[0], m[1], m[2], m[3], MP.st]];
-      Object.keys(MP.conns).forEach(function (k) { var e = MP.conns[k], o = MP.others[k]; if (now - e.seen > 10000) { try { e.c.close(); } catch (x) {} delete MP.conns[k]; mpRemove(k); } else if (o) list.push([k, e.name, e.col, o.tx, o.ty, o.tz, o.tyaw, e.st]); });
+      var list = [[HOST_ID, MP.name, MP.col, m[0], m[1], m[2], m[3], MP.st, m[4]]];
+      Object.keys(MP.conns).forEach(function (k) { var e = MP.conns[k], o = MP.others[k]; if (now - e.seen > 10000) { try { e.c.close(); } catch (x) {} delete MP.conns[k]; mpRemove(k); } else if (o) list.push([k, e.name, e.col, o.tx, o.ty, o.tz, o.tyaw, e.st, o.sit | 0]); });
       hsHostCheck();
       Object.keys(MP.conns).forEach(function (k) { mpSafeSend(MP.conns[k].c, { t: "st", p: list, hs: HSS ? HSS.o : 0 }); });
     }
@@ -829,16 +826,21 @@
     if (selfAv && selfAv.visible) {   /* miroir : on se voit devant soi (touche V) */
       selfAv.position.set(cp.x - Math.sin(yaw) * 2.8, cp.y - 1.7, cp.z - Math.cos(yaw) * 2.8); selfAv.rotation.y = yaw + Math.PI;
       selfAv.userData.tag.rotation.y = Math.atan2(cp.x - selfAv.position.x, cp.z - selfAv.position.z) - selfAv.rotation.y;
+      var ls = selfAv.userData.ls || (selfAv.userData.ls = { x: cp.x, y: cp.y, z: cp.z }), sdt = Math.max(dt, .001), ssp = Math.hypot(cp.x - ls.x, cp.z - ls.z) / sdt, sit0 = (HS.active && HS.sit) ? 1 : 0;
+      YYAvatar.animate(selfAv, dt, Math.min(ssp, 9), Math.abs(cp.y - ls.y) / sdt > 2.2 && !sit0, sit0); ls.x = cp.x; ls.y = cp.y; ls.z = cp.z;
       if (selfAv.userData.fx) updFx(selfAv.userData.fx, tt);
       if (selfAv.userData.pet) selfAv.userData.pet.position.y = Math.abs(Math.sin(tt * 4)) * .05;
     }
     Object.keys(MP.others).forEach(function (id) {
-      var o = MP.others[id], g = o.g;
+      var o = MP.others[id], g = o.g, ox = g.position.x, oy = g.position.y, oz = g.position.z;
       g.position.x += (o.tx - g.position.x) * k; g.position.y += (o.ty - g.position.y) * k; g.position.z += (o.tz - g.position.z) * k;
       var dy = o.tyaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * k;
       g.userData.tag.rotation.y = Math.atan2(cp.x - g.position.x, cp.z - g.position.z) - g.rotation.y;
       if (g.userData.fx) updFx(g.userData.fx, tt);
       if (g.userData.pet) g.userData.pet.position.y = Math.abs(Math.sin(tt * 4 + o.tx)) * .05;
+      var sdt = Math.max(dt, .001), vsp = Math.hypot(g.position.x - ox, g.position.z - oz) / sdt, vy = (g.position.y - oy) / sdt;
+      o.sp = (o.sp || 0) + (vsp - (o.sp || 0)) * Math.min(1, dt * 8);
+      YYAvatar.animate(g, dt, Math.min(o.sp * 1.15, 9), Math.abs(vy) > 2.4 && !o.sit, o.sit);
     });
   }
   function mpStart() {
@@ -1078,7 +1080,7 @@ if (HC.jukebox) HC.jukebox.juke = 1;
     var shadowM = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .3, depthWrite: false });
     data.placed.forEach(function (q) {
       var d = HC[q.id]; if (!d || !B[q.id]) return; var p = { id: q.id, x: q.x, z: q.z, r: q.r, l: q.l | 0 }, o = new T.Group(), g = new T.Group();
-      try { B[q.id](g); YYJardin.dezfight(g); } catch (e) { return; }
+      try { B[q.id](g); YYJardin.dezfight(g); YYJardin.merge(g, T); } catch (e) { return; }
       o.add(g); o.userData = { p: p, def: d, inner: g };
       if (d.garden && !d.flat && !d.ramp && !d.plat && !d.small && !d.door) { var sd = new T.Mesh(new T.CircleGeometry(Math.max(d.w, d.d) * .7 + .12, 10), shadowM); sd.rotation.x = -Math.PI / 2; sd.position.y = .06; o.add(sd); }
       root.add(o); objs.push(o); layout(o);
@@ -1219,6 +1221,10 @@ if (HC.jukebox) HC.jukebox.juke = 1;
     else if (MP.role === "client") mpSafeSend(MP.hostConn, { t: "hsreq", h: HOME.data });
     hsEnter(ses);
     var n = Object.keys(MP.others).length; if (n) setTimeout(function () { rtx(n + " joueur" + (n > 1 ? "s" : "") + " invité" + (n > 1 ? "s" : "") + " dans votre maison"); }, 1500);
+  }
+  function world3dPortal() {
+    if (CR.active || HS.active) return;
+    showDlg("Portail III — Monde 3D", "Le grand monde 3D : la forêt, la ville d'Articleland, le port de Gertrude, l'île des Yoleyole, le hub d'Armalde et le Musée suprême. Tu y retrouves les autres joueurs connectés, tu peux y ouvrir ta maison et rendre visite à celle des autres.", [{ l: "Entrer dans le monde 3D", f: function () { hideDlg(); sfx.portal(); setTimeout(function () { location.href = "../3d/index.html?mp=1"; }, 300); } }, { l: "Retour", f: hideDlg }]);
   }
   function housePortal() {
     if (CR.active || HS.active) return;

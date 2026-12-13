@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var UNE_FOIS_PAR_SESSION = true;   /* true : la pop-up ne s'affiche qu'une fois par visite ; false : a chaque chargement */
-  var URL_3D = "https://lesgensquifontdelarz.blog4ever.com/le-monde-3d";                 /* plus tard : mets ici l'adresse de la version 3D, ex. "3d.html". null = pour l'instant, retour a l'accueil */
+  var URL_3D = "3d/index.html";                 /* plus tard : mets ici l'adresse de la version 3D, ex. "3d.html". null = pour l'instant, retour a l'accueil */
   var TROUBADOUR_IMG = null;         /* plus tard : l'image du troubadour (adresse ou data:image/png;base64,...). null = petit dessin provisoire */
   var CLE = "yy_dilemme3d";
 
@@ -225,5 +225,5 @@
   /* ---------- demarrage ---------- */
   if (store(CLE + "_skip")) { store(CLE + "_skip", null); return; }          /* on revient de la pilule rouge : pas de boucle */
   if (UNE_FOIS_PAR_SESSION && store(CLE)) return;
-  wait(monter);
+  wait(function () { if (window.__yyAgeWait) addEventListener("yy-age-ok", function () { monter(); }, { once: true }); else monter(); });   /* attend l'ecran « plus de 18 ans » */
 })();

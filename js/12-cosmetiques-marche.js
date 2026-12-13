@@ -20,6 +20,7 @@ function fxPos(d, i, N, t, s) {
   q = Math.floor(t * 8 + s * 30); a = s * 6.283 + q * 1.7; r = .4 + ((q * .37 + s) % 1) * .5; y = ((q * .53 + s) % 1) * 2.6; return [Math.cos(a) * r, y, Math.sin(a) * r];
 }
 
+  var LK = window.YYAvatar ? YYAvatar.LOOK : { hair: ["Court"], hairC: { n: ["Brun"], h: ["#4a2f1a"] }, eye: ["Normaux"], eyeC: { n: ["Noir"], h: ["#1a1a22"] }, acc: [] };
   var OK = "yyCosmetics", PK = "yyMpProfile", COIN = "yyGertrudeCoin";
   var KEYS = { hats: "h", glasses: "g", backs: "b", pets: "k", fx: "p", colors: "c", skins: "s" };
   var TITLES = { hats: "Chapeaux", glasses: "Visage", backs: "Dos", pets: "Compagnons", fx: "Effets", colors: "Tenues", skins: "Teints" };
@@ -44,6 +45,7 @@ function fxPos(d, i, N, t, s) {
     o = o && typeof o === "object" ? o : {};
     var p = { n: String(o.n == null ? "" : o.n).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) };
     ORDER.forEach(function (c) { var k = KEYS[c], v = ci(o[k], 0, count(c) - 1); p[k] = has(c, v) ? v : 0; });
+    p.hr = ci(o.hr, 0, LK.hair.length - 1); p.hc = ci(o.hc, 0, LK.hairC.h.length - 1); p.ey = ci(o.ey, 0, LK.eye.length - 1); p.ec = ci(o.ec, 0, LK.eyeC.h.length - 1); p.ac = ci(o.ac, 0, (1 << LK.acc.length) - 1);
     return p;
   }
   function getProf() { var o = null; try { o = JSON.parse(localStorage.getItem(PK)); } catch (e) {} var p = sanit(o); if (!o) p.c = 1; return p; }
@@ -83,9 +85,42 @@ function fxPos(d, i, N, t, s) {
     dots(false);
     if (bck) boxes(bck.b, "back", true);
     if (ph) boxes(ph.b, "head", true);
+    if ((prof.ac | 0) & 32) R("#8a1c3a", 11, 24, 26, 27);
     R("#2a2a38", 17, 44, 6, 9); R("#2a2a38", 25, 44, 6, 9);
     R(H[ci(prof.c, 0, H.length - 1)], 14, 24, 20, 21); R("rgba(255,255,255,.28)", 14, 24, 20, 2); R("rgba(0,0,0,.18)", 14, 43, 20, 2);
-    R(S[ci(prof.s, 0, S.length - 1)], 17, 10, 14, 14); R("#222233", 19, 15, 10, 4);
+    var skC = S[ci(prof.s, 0, S.length - 1)], hrC = LK.hairC.h[ci(prof.hc, 0, LK.hairC.h.length - 1)], eyC = LK.eyeC.h[ci(prof.ec, 0, LK.eyeC.h.length - 1)], hs = prof.hr | 0, ey = prof.ey | 0, ac = prof.ac | 0;
+    if (hs === 2) { R(hrC, 14, 10, 3, 18); R(hrC, 31, 10, 3, 18); R(hrC, 16, 10, 16, 6); }
+    if (hs === 5) R(hrC, 12, 3, 24, 14);
+    if (hs === 6) { R(hrC, 11, 10, 4, 11); R(hrC, 33, 10, 4, 11); }
+    if (hs === 3) R(hrC, 31, 11, 4, 12);
+    R(skC, 17, 10, 14, 14);
+    var BR = hrC;
+    if (ey === 0) { R("#fff", 19, 15, 4, 3); R(eyC, 21, 15, 2, 3); R("#fff", 25, 15, 4, 3); R(eyC, 27, 15, 2, 3); }
+    else if (ey === 1) { R("#fff", 19, 14, 5, 5); R(eyC, 20, 15, 3, 4); R("#fff", 22, 15, 1, 1); R("#fff", 25, 14, 5, 5); R(eyC, 26, 15, 3, 4); R("#fff", 28, 15, 1, 1); }
+    else if (ey === 2) { R(eyC, 20, 16, 2, 2); R(eyC, 26, 16, 2, 2); }
+    else if (ey === 3) { R("#222", 19, 16, 4, 1); R("#222", 19, 15, 1, 1); R("#222", 22, 15, 1, 1); R("#222", 25, 16, 4, 1); R("#222", 25, 15, 1, 1); R("#222", 28, 15, 1, 1); }
+    else if (ey === 4) { R("#fff", 19, 15, 4, 3); R(eyC, 21, 16, 2, 2); R("#fff", 25, 15, 4, 3); R(eyC, 25, 16, 2, 2); R(BR, 19, 12, 2, 1); R(BR, 21, 13, 2, 1); R(BR, 25, 13, 2, 1); R(BR, 27, 12, 2, 1); }
+    else if (ey === 5) { R("#fff", 19, 16, 4, 2); R(eyC, 20, 16, 2, 2); R("#222", 19, 15, 4, 1); R("#fff", 25, 16, 4, 2); R(eyC, 26, 16, 2, 2); R("#222", 25, 15, 4, 1); }
+    else { R("#fff", 20, 14, 8, 5); R(eyC, 22, 15, 4, 3); R("#000", 23, 16, 2, 1); }
+    if (ey !== 4 && ey !== 6) { R(BR, 19, 13, 4, 1); R(BR, 25, 13, 4, 1); }
+    R("#8a3a3a", 22, 20, 4, 1);
+    if (hs === 0 || hs === 2 || hs === 3 || hs === 4 || hs === 6 || hs === 9) { R(hrC, 16, 8, 16, 3); R(hrC, 16, 10, 2, 5); R(hrC, 30, 10, 2, 5); }
+    if (hs === 5) R(hrC, 16, 6, 16, 5);
+    if (hs === 7) { R(hrC, 15, 7, 18, 5); R(hrC, 16, 12, 16, 2); R(hrC, 15, 12, 2, 8); R(hrC, 31, 12, 2, 8); }
+    if (hs === 8) R(hrC, 22, 2, 4, 9);
+    if (hs === 4) { R(hrC, 17, 5, 2, 4); R(hrC, 21, 3, 2, 6); R(hrC, 25, 3, 2, 6); R(hrC, 29, 5, 2, 4); }
+    if (hs === 9) R(hrC, 21, 3, 6, 5);
+    if (hs === 3) R("#d9362b", 30, 9, 2, 2);
+    if (hs === 6) { R("#d9362b", 12, 9, 3, 2); R("#d9362b", 33, 9, 3, 2); }
+    if (ac & 1) { R("#d9362b", 14, 23, 20, 3); R("#d9362b", 27, 26, 4, 7); }
+    if (ac & 2) { R("#d42a1e", 20, 24, 3, 3); R("#d42a1e", 25, 24, 3, 3); R("#8a1c1c", 23, 25, 2, 2); }
+    if (ac & 4) { R(hrC, 18, 19, 12, 4); R(hrC, 20, 23, 8, 2); }
+    if (ac & 8) R(hrC, 20, 18, 8, 2);
+    if (ac & 16) { R("#ffd24a", 19, 25, 10, 1); R("#ffd24a", 23, 26, 2, 3); }
+    if (ac & 64) { R("#ffd24a", 15, 17, 2, 3); R("#ffd24a", 31, 17, 2, 3); }
+    if (ac & 128) { R("#111", 24, 14, 6, 5); R("#111", 17, 13, 14, 1); }
+    if (ac & 256) R("#e02020", 22, 17, 4, 3);
+    if (ac & 512) { R("rgba(255,90,120,.6)", 18, 18, 3, 2); R("rgba(255,90,120,.6)", 27, 18, 3, 2); }
     if (hat === 1) { R("#1a1a1a", 13, 8, 22, 3); R("#1a1a1a", 18, 0, 12, 9); R("#d9362b", 18, 6, 12, 2); }
     else if (hat === 2) { R("#ffd24a", 16, 7, 16, 4); R("#ffd24a", 16, 3, 3, 5); R("#ffd24a", 22, 2, 4, 6); R("#ffd24a", 29, 3, 3, 5); R("#d9362b", 23, 8, 2, 2); }
     else if (hat === 3) { R("#e04040", 15, 3, 3, 8); R("#e04040", 14, 1, 2, 3); R("#e04040", 30, 3, 3, 8); R("#e04040", 32, 1, 2, 3); }

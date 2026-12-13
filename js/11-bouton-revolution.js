@@ -345,7 +345,7 @@
       try { cartonB.focus({ preventScroll: true }); } catch (e) {}
     }
     cartonB.addEventListener("click", function () {
-      if (st.taken) return; st.taken = true; ac(); SX.take(); hintEl.hidden = true; cartonB.hidden = true; skipB.hidden = true; nextB.hidden = true;
+      if (st.taken) return; st.taken = true; try { if (window.YYQuest) { YYQuest.found("lenine", { silent: true }); YYQuest.found("lsd", { silent: true }); } } catch (e) {} ac(); SX.take(); hintEl.hidden = true; cartonB.hidden = true; skipB.hidden = true; nextB.hidden = true;
       nmEl.textContent = curForm === "lenone" ? "LENONE" : "LENINE"; txEl.textContent = "Bon voyage, camarade ! Tout est rouge... puis tout devient couleur. Reviens vite faire fleurir le monde !"; st.mouth = 2; st.arm = 1;
       for (var i = 0; i < 40; i++) stars.push({ x: st.cartonX + 10, y: st.cartonY - 8, vx: rnd(-1.6, 1.6), vy: -rnd(.6, 2.2), l: rnd(40, 80), c: FCOLS[i % 8] });
       setTimeout(function () { fadeEl.classList.add("on"); }, 1700);
