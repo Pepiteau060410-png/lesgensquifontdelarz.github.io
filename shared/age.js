@@ -42,7 +42,7 @@
   var evs = ["keydown", "keyup", "keypress", "wheel", "touchstart", "mousedown", "pointerdown", "click", "contextmenu"];
   evs.forEach(function (ev) {
     addEventListener(ev, function (e) {
-      if (!host.parentNode) return; var path = e.composedPath ? e.composedPath() : []; if (path.indexOf(host) >= 0) return;
+      if (!host.parentNode) return; var path = e.composedPath ? e.composedPath() : []; if (path.indexOf(host) >= 0) return; if (path.some(function (n) { return n && n.id === "dilemme3d-host"; })) return;
       e.stopImmediatePropagation(); try { e.preventDefault(); } catch (x) {}
     }, true);
     host.addEventListener(ev, function (e) { e.stopPropagation(); });

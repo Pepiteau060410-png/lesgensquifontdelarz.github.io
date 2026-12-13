@@ -220,10 +220,12 @@
     if ((e.key === "Enter" || e.key === " ") && scene === 2) { var ae = R.getRootNode().activeElement; if (ae && ae.tagName === "BUTTON") return; e.preventDefault(); e.stopPropagation(); avancer(); }
   }
 
-  window.__dilemme3D = { show: function () { done = false; wait(monter); }, close: fermer };
+  window.__dilemme3D = { show: function () { done = false; wait(function () { apresAge(monter); }); }, close: fermer };
 
   /* ---------- demarrage ---------- */
   if (store(CLE + "_skip")) { store(CLE + "_skip", null); return; }          /* on revient de la pilule rouge : pas de boucle */
   if (UNE_FOIS_PAR_SESSION && store(CLE)) return;
-  wait(function () { if (window.__yyAgeWait) addEventListener("yy-age-ok", function () { monter(); }, { once: true }); else monter(); });   /* attend l'ecran « plus de 18 ans » */
+  /* attend que l'ecran « plus de 18 ans » ait disparu (on regarde la page elle-meme : aucune course possible) */
+  function apresAge(fn) { if (!document.getElementById("yy-age-host")) { fn(); return; } var iv = setInterval(function () { if (!document.getElementById("yy-age-host")) { clearInterval(iv); fn(); } }, 150); }
+  wait(function () { apresAge(monter); });
 })();
