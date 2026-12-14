@@ -594,7 +594,7 @@
     /* ---- titre et portail ---- */
     h += '<div class="slab ' + slabCls + '"><h1 class="tt">Grand Marché<br>Interdimensionnel</h1><p class="sb">Ici, les dimensions font leurs courses.</p></div>';
     h += '<div class="gate" data-k="q" role="button" aria-label="Portail interdimensionnel" style="left:50%;top:' + (PY - 6 * S - 66 * S) + "px;width:" + 66 * S + "px;height:" + 66 * S + 'px"><canvas id="gc" width="66" height="66"></canvas></div>';
-    h += '<div class="hint" style="top:' + (PY - 80 * S - 40) + 'px">▼ faites défiler ▼</div>';
+    h += '<div class="hint" style="top:' + (PY - 80 * S - 40) + 'px">▼︎ faites défiler ▼︎</div>';
     h += cube(8, 300, 14 * S, 190, 0) + cube(92, 330, 12 * S, 45, 2) + cube(22, 440, 10 * S, 320, 4) + cube(80, 480, 16 * S, 270, 1);
     /* accueil : canards en toge */
     var cl = Math.max(.1, .5 - PWid / 2 - .1), cr2 = 1 - cl;
@@ -646,7 +646,7 @@
        ASSEMBLAGE DU DOM
        ============================================================ */
     var UI = '<button type="button" class="pbtn" id="back">◀︎ Retour</button><button id="mus" aria-label="Son" title="Son">🔊</button><div id="gg"><i id="gf"></i></div><button type="button" class="pbtn" id="up" hidden>▲ Haut</button>' +
-      '<div id="tt"></div><div id="dg" hidden><div id="dn"></div><div id="dt"></div><div class="row"><button type="button" class="pbtn" id="dx">Suivant ▶</button></div></div><div id="fl"></div><div id="fade" class="on"></div>';
+      '<div id="tt"></div><div id="dg" hidden><div id="dn"></div><div id="dt"></div><div class="row"><button type="button" class="pbtn" id="dx">Suivant ></button></div></div><div id="fl"></div><div id="fade" class="on"></div>';
     root.innerHTML = "<style>" + CSS + DYN.join("") + '</style><div id="mk" style="--p:' + S + 'px"><canvas id="skyc" class="fx"></canvas><div id="world" style="height:' + HW + 'px"><canvas id="mid"></canvas>' + h + '</div><canvas id="fogc" class="fx"></canvas><canvas id="spk" class="fx"></canvas>' + UI + "</div>";
 
     var box = $("mk"), world = $("world"), skc = $("skyc"), fogc = $("fogc"), spk = $("spk"), gcv = $("gc");
@@ -725,7 +725,7 @@
     function toast(t) { var e = $("tt"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove("on"); }, 2600); }
     function say(d, t) { var b = d.bub; if (!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(d.bt); d.bt = setTimeout(function () { b.classList.remove("on"); }, 2800); }
     function typeIn(txt) { clearInterval(tyT); var n = 0, e = $("dt"); typing = 1; e.classList.add("ty"); tyT = setInterval(function () { n++; e.textContent = txt.slice(0, n); if (n % 3 === 0) tone(380 + rnd(0, 80), 25, .02); if (n >= txt.length) { clearInterval(tyT); typing = 0; e.classList.remove("ty"); } }, 24); }
-    function intro() { var Ln = INTRO[iStep]; $("dg").hidden = false; $("dn").textContent = Ln[0]; $("dx").textContent = iStep < INTRO.length - 1 ? "Suivant ▶" : "À moi les cubes !"; curTxt = Ln[1]; typeIn(Ln[1]); }
+    function intro() { var Ln = INTRO[iStep]; $("dg").hidden = false; $("dn").textContent = Ln[0]; $("dx").textContent = iStep < INTRO.length - 1 ? "Suivant >" : "À moi les cubes !"; curTxt = Ln[1]; typeIn(Ln[1]); }
     $("dx").onclick = function () { ac(); if (typing) { clearInterval(tyT); typing = 0; $("dt").textContent = curTxt; $("dt").classList.remove("ty"); return; } if (iStep < INTRO.length - 1) { iStep++; intro(); } else $("dg").hidden = true; };
     function flash(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms); }
     var cocoN = 0;

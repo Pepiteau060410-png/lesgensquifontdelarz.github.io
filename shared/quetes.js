@@ -61,8 +61,8 @@
     ".ent{border:3px solid #111;background:#fffaf0;padding:8px 10px;margin:8px 0;box-shadow:3px 3px 0 #111;font-size:13px;line-height:1.45}.ent b{font-size:14px}.ent.lock{background:#e8e2d4;opacity:.92}.ent small{display:block;color:#6a5a3a}" +
     ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.tr{border:3px solid #111;background:#fffaf0;padding:8px;text-align:center;font-size:12px;box-shadow:3px 3px 0 #111}.tr .e{font-size:30px}.tr.lock{filter:grayscale(1);opacity:.55}" +
     ".q{border:3px solid #111;background:#fffaf0;margin:8px 0;padding:8px 10px;box-shadow:3px 3px 0 #111}.q h4{margin:0 0 4px;font-size:14px;text-transform:uppercase}.q p{margin:2px 0 6px;font-size:12px;color:#6a5a3a}.q li{list-style:none;font-size:13px;margin:3px 0}.q .d{color:#1a6a3a}.q .n{color:#2b1d14}" +
-    "#toasts{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;width:min(560px,94vw);display:flex;flex-direction:column;gap:8px;pointer-events:none;font-family:'Courier New',Courier,monospace}" +
-    ".t{background:#f4efe3;border:4px solid #111;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #c9c1b2,5px 5px 0 #111;padding:8px 12px;font-size:13px;line-height:1.4;color:#2b1d14;animation:in .25s ease-out}.t b{display:block;font-size:14px}.t.tro{background:#ffd84a}.t.cad{background:#f0eaff}@keyframes in{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}";
+    "#toasts{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483647;width:min(560px,94vw);display:flex;flex-direction:column;gap:8px;pointer-events:none;font-family:'Courier New',Courier,monospace}" +
+    ".t{pointer-events:auto;cursor:pointer;background:#f4efe3;border:4px solid #111;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #c9c1b2,5px 5px 0 #111;padding:8px 12px;font-size:13px;line-height:1.4;color:#2b1d14;animation:in .25s ease-out}.t b{display:block;font-size:14px}.t.tro{background:#ffd84a}.t.cad{background:#f0eaff}@keyframes in{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}";
   function build() {
     if (host) return; host = D.createElement("div"); host.id = "yyQuestHost"; sh = host.attachShadow({ mode: "open" });
     sh.innerHTML = "<style>" + CSS + "</style><button id='fab' title='Livre d&#39;instructions, trophées et quêtes'>📖</button><div id='toasts'></div><div id='bg'><div id='bx'><h2>Livre d'instructions de Cadef</h2><div class='bar'><i id='pb'></i></div><div class='tabs' id='tabs'></div><div id='cnt'></div><div style='margin-top:10px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap'><small style='font-size:11px;max-width:60%'>Tout est fictif, 100 % pixel. Dans la vraie vie : pas de ça, hein.</small><button id='x'>Fermer</button></div></div></div>";
@@ -70,12 +70,12 @@
     $("fab").onclick = function () { open(); }; $("x").onclick = close; $("bg").addEventListener("pointerdown", function (e) { if (e.target === $("bg")) close(); });
     ["keydown", "keyup", "keypress", "wheel", "touchstart"].forEach(function (ev) { host.addEventListener(ev, function (e) { e.stopPropagation(); }); });
     host.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
-    (D.body || root).appendChild(host); fab();
+    root.appendChild(host); fab();
   }
   function top() { try { if (host && host.parentNode && host.nextSibling) host.parentNode.appendChild(host); } catch (e) {} }
   function fab() { if (!host) return; sh.getElementById("fab").style.display = st.book ? "flex" : "none"; }
   function toast(html, cls, ms) {
-    build(); top(); var t = D.createElement("div"); t.className = "t " + (cls || ""); t.innerHTML = html; var c = sh.getElementById("toasts"); c.appendChild(t);
+    build(); var t = D.createElement("div"); t.className = "t " + (cls || ""); t.innerHTML = html; var c = sh.getElementById("toasts"); c.appendChild(t); t.onclick = function () { t.remove(); }; while (c.children.length > 3) c.removeChild(c.firstChild);
     setTimeout(function () { try { t.style.transition = "opacity .4s"; t.style.opacity = "0"; setTimeout(function () { t.remove(); }, 450); } catch (e) {} }, ms || 5200);
   }
   var AC = null;
@@ -268,10 +268,9 @@
     b.onclick = function (e) { e.stopPropagation(); if (needsWarn(subId)) { warn(function () { b.remove(); delete picks[subId]; found(subId, { warned: true }); }); } else { b.remove(); delete picks[subId]; found(subId); } }; root.appendChild(b); picks[subId] = b;
   }
   function refreshPicks() { Object.keys(picks).forEach(function (k) { if (st.found[k] && picks[k]) { picks[k].remove(); delete picks[k]; } }); }
-  setInterval(top, 700);
-  function hostLive(id) {
+    function hostLive(id) {
     var el = D.getElementById(id); if (!el) return false; var sr = el.shadowRoot; if (!sr) return true;
-    for (var i = 0; i < sr.children.length; i++) { var c = sr.children[i]; if (c.tagName === "STYLE" || c.tagName === "LINK") continue; try { var r = c.getBoundingClientRect(), cs = getComputedStyle(c); if (r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden") return true; } catch (e) {} }
+    for (var i = 0; i < sr.children.length; i++) { var c = sr.children[i]; if (c.tagName === "STYLE" || c.tagName === "LINK") continue; if (i > 5) break; try { var r = c.getBoundingClientRect(), cs = getComputedStyle(c); return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0"; } catch (e) { return true; } }
     return false;
   }
   function topSceneHost() {
@@ -332,7 +331,7 @@
     try { kaleido(root2.querySelector("canvas.bg")); } catch (e) {}
     function say(txt, cb) { clearTimeout(tm); var k = 0; sp.textContent = ""; (function t() { if (!sp.isConnected) return; k++; sp.textContent = txt.slice(0, k); if (k % 2 && o.talk) { try { o.talk(); } catch (e) {} } if (k < txt.length) tm = setTimeout(t, 18); else if (cb) cb(); })(); }
     function btns(list) { row.innerHTML = ""; list.forEach(function (b) { var e = D.createElement("button"); e.textContent = b[0]; if (b[2]) e.className = b[2]; e.onclick = function () { try { o.tap && o.tap(); } catch (x) {} b[1](); }; row.appendChild(e); }); }
-    function seq(lines, done) { var i = 0; (function step() { say(lines[i]); var last = i >= lines.length - 1; btns([[last ? "D'accord" : "Suite ▶ (" + (i + 1) + "/" + lines.length + ")", function () { if (last) done(); else { i++; step(); } }, "y"]]); })(); }
+    function seq(lines, done) { var i = 0; (function step() { say(lines[i]); var last = i >= lines.length - 1; btns([[last ? "D'accord" : "Suite ▶︎ (" + (i + 1) + "/" + lines.length + ")", function () { if (last) done(); else { i++; step(); } }, "y"]]); })(); }
     function leave() { clearTimeout(tm); exit && exit(); }
     function intro() {
       seq(["Bienvenue dans le palais infini. Ne cherche pas la sortie : elle est là où tu ne l'as pas laissée.", "Regarde. Rien. Pas un meuble, pas un tapis, pas une plante. J'ai bâti un palais infini et j'ai oublié de le meubler.",
@@ -351,7 +350,7 @@
     function rooms() {
       var h = "<div class='rm'>"; SUBS.forEach(function (s) { var f = !!st.found[s.id]; h += "<div class='" + (f ? "" : "l") + "'>" + (f ? s.em + " <b>" + s.room + "</b><br>" + s.trophy : "🚪 Porte murée<br>???") + "</div>"; }); h += "</div>";
       row.innerHTML = ""; var w = D.createElement("div"); w.innerHTML = h; row.appendChild(w.firstChild); say("Voici mon palais. Chaque salle ouverte est un trophée. " + count() + " sur " + TOTAL + ".");
-      var b = D.createElement("button"); b.textContent = "◀ Retour"; b.onclick = function () { menu(); }; row.appendChild(b);
+      var b = D.createElement("button"); b.textContent = "◀︎ Retour"; b.onclick = function () { menu(); }; row.appendChild(b);
     }
     function menu() {
       var n = count(), list = [];

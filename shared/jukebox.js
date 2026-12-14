@@ -38,8 +38,8 @@
   function ui() {
     if (!sh) return; var ps = -1; try { ps = player && player.getPlayerState ? player.getPlayerState() : -1; } catch (e) {}
     var t = title(), idx = ""; try { var pl = player.getPlaylist && player.getPlaylist(); if (pl && pl.length) idx = " (" + (player.getPlaylistIndex() + 1) + "/" + pl.length + ")"; } catch (e) {}
-    sh.getElementById("np").textContent = player ? (ps === 1 ? "▶ " : ps === 2 ? "⏸ " : ps === 3 ? "… " : "") + (t || "Chargement…") + idx : "Aucune musique.";
-    sh.getElementById("pp").textContent = ps === 1 ? "⏸" : "▶";
+    sh.getElementById("np").textContent = player ? (ps === 1 ? "▶︎ " : ps === 2 ? "⏸ " : ps === 3 ? "… " : "") + (t || "Chargement…") + idx : "Aucune musique.";
+    sh.getElementById("pp").textContent = ps === 1 ? "⏸" : "▶︎";
   }
   function play(url) {
     var p = parse(url); if (!p) { status("Lien non reconnu : colle un lien de playlist YouTube (avec « list= »)."); return false; }
@@ -79,8 +79,8 @@
     sh.innerHTML = "<style>" + CSS + "</style><button id='badge' title='Jukebox : musique en cours'>🎵</button><div id='bg'><div id='bx'><h2>🎵 Jukebox</h2>" +
       "<p>Colle le lien d'une <b>playlist YouTube</b> (celui qui contient « list= ») : elle se joue en arrière-plan pendant que tu explores le site.</p>" +
       "<input type='text' id='in' placeholder='https://www.youtube.com/playlist?list=…' autocomplete='off'>" +
-      "<div class='row'><button class='go' id='go'>▶ Lancer</button><button id='pa'>📋 Coller</button><button id='sp'>⏹ Arrêter</button></div>" +
-      "<div id='np'>Aucune musique.</div><div class='row'><button id='prev'>⏮</button><button id='pp'>▶</button><button id='next'>⏭</button><button id='shuf'>🔀</button></div>" +
+      "<div class='row'><button class='go' id='go'>▶︎ Lancer</button><button id='pa'>📋 Coller</button><button id='sp'>⏹ Arrêter</button></div>" +
+      "<div id='np'>Aucune musique.</div><div class='row'><button id='prev'>⏮︎</button><button id='pp'>▶︎</button><button id='next'>⏭︎</button><button id='shuf'>🔀</button></div>" +
       "<div class='row'><span>🔊</span><input type='range' id='vo' min='0' max='100'></div><p id='st'></p><div class='row'><button id='x'>Fermer</button></div></div></div>";
     var $ = function (i) { return sh.getElementById(i); };
     $("in").value = last; $("vo").value = vol;

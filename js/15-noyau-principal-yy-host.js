@@ -693,8 +693,13 @@
     @media (max-width: 640px) {
       .yy-train-bar { display: none !important; }
       .yy-balloon-wrap:not(.yy-hidden) { display: block; }
-        .yy-balloon-wrap { bottom: 96px; }
+        .yy-balloon-wrap { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); right: 10px; }
+        .yy-balloon { width: clamp(84px, 28vw, 124px); }
       }
+      /* telephone : les boutons des fenetres ne sortent jamais du cadre */
+      .yy-clog .yy-mp-btns, .yy-mp-btns { flex-wrap: wrap; justify-content: center; }
+      .yy-mp-btns button { min-width: 0; max-width: 100%; }
+      @media (max-width: 640px) { .yy-clog .yy-mp-btns button { flex: 1 1 100%; } }
     /* ---------- Screamer Descartes ---------- */
     .yy-scream {
       position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center;
@@ -1676,7 +1681,10 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     /* telephone : fond noir sous la zone claire (et en rebond), pour ne jamais voir de blanc quand on scrolle tres vite vers le bas */
     if (window.innerWidth < 640) {
       gare.style.backgroundColor = "#000"; gare.style.backgroundImage = "linear-gradient(#f6f1e1, #f6f1e1)"; gare.style.backgroundRepeat = "no-repeat";
-      gare.style.backgroundAttachment = "local"; gare.style.backgroundSize = "100% " + Math.round(VH * 2.8 - gareSaved + VH * 1.7) + "px";
+      gare.style.backgroundAttachment = "local";
+      var lightH = Math.round(VH * 2.8 - gareSaved + VH * 1.7);
+      try { if (gareDark && gareInner) lightH = Math.max(lightH, Math.round(gareInner.offsetTop + gareDark.offsetTop + gareDark.offsetHeight + 4)); } catch (e) {}
+      gare.style.backgroundSize = "100% " + lightH + "px";
     } else { gare.style.backgroundColor = gare.style.backgroundImage = gare.style.backgroundAttachment = gare.style.backgroundSize = gare.style.backgroundRepeat = ""; }
     var slotRect = gareTitleSlot.getBoundingClientRect();
     var slotW = Math.max(1, Math.round((slotRect.width || VW) * DPR));
@@ -2324,6 +2332,7 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     zoomed = true;
     gare.classList.add("yy-show");
     gare.scrollTop = 0;
+    setTimeout(function () { try { resize(); } catch (e) {} }, 500);
     gareRunning = true;
     gareFrame = 0;
     gareTotalFrames = GARE_STEPS;

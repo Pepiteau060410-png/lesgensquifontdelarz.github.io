@@ -51,14 +51,28 @@
   function open() { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} clearInterval(keep); host.remove(); window.__yyAgeWait = false; try { dispatchEvent(new Event("yy-age-ok")); } catch (e) {} }
   try { $("yes").focus(); } catch (e) {}
   $("yes").onclick = open;
+  var yt = null, ytReady = false, ytPlaying = false;
+  function ytCmd(fn, args) { try { if (yt && yt.contentWindow) yt.contentWindow.postMessage(JSON.stringify({ event: "command", func: fn, args: args || [] }), "*"); } catch (e) {} }
+  addEventListener("message", function (e) {
+    if (typeof e.data !== "string" || e.origin.indexOf("youtube") < 0) return; var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+    if (d.event === "onReady") ytReady = true;
+    if (d.event === "infoDelivery" && d.info && d.info.playerState === 1) ytPlaying = true;
+    if (d.event === "initialDelivery" || d.event === "onReady") { try { yt.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); } catch (x) {} }
+  });
   $("no").onclick = function () {
     $("t").textContent = "Voulez-vous gagner en maturité ?"; $("p").textContent = "Une seule réponse est possible.";
     $("r").innerHTML = "<button class='btn' id='y2'>Oui</button><button class='btn' id='n2' disabled aria-disabled='true'>Non</button>"; try { $("y2").focus(); } catch (e) {}
+    /* la video est chargee des maintenant (cachee) : un seul clic suffit pour la lancer sans attente */
+    var v = $("vid"); v.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;display:flex;z-index:2147483646";
+    v.innerHTML = "<iframe id='ytf' src='https://www.youtube-nocookie.com/embed/" + VID + "?enablejsapi=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&origin=" + encodeURIComponent(location.origin) + "' allow='autoplay; encrypted-media; picture-in-picture' referrerpolicy='strict-origin-when-cross-origin' title='Maturité'></iframe>";
+    yt = $("ytf");
+    yt.addEventListener("load", function () { try { yt.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); } catch (x) {} });
     $("y2").onclick = function () {
-      $("bg").style.display = "none"; var v = $("vid"); v.style.display = "flex";
-      v.innerHTML = "<iframe src='https://www.youtube-nocookie.com/embed/" + VID + "?autoplay=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3' allow='autoplay; encrypted-media; picture-in-picture' referrerpolicy='strict-origin-when-cross-origin' title='Maturité'></iframe>";
+      $("bg").style.display = "none"; v.style.cssText = "position:fixed;inset:0;display:flex;opacity:1;background:#000;z-index:2147483647";
       var cd = D.createElement("div"); cd.id = "cd"; sh.appendChild(cd); var left = WAIT; cd.textContent = "Le site s'ouvre dans " + left + " s";
-      var iv = setInterval(function () { left--; cd.textContent = "Le site s'ouvre dans " + left + " s"; if (left <= 0) { clearInterval(iv); v.innerHTML = ""; open(); } }, 1000);
+      ytCmd("unMute"); ytCmd("setVolume", [100]); ytCmd("playVideo");
+      var tries = 0, kick = setInterval(function () { if (ytPlaying || ++tries > 40) { clearInterval(kick); return; } ytCmd("playVideo"); }, 250);
+      var iv = setInterval(function () { left--; cd.textContent = "Le site s'ouvre dans " + left + " s"; if (left <= 0) { clearInterval(iv); clearInterval(kick); v.innerHTML = ""; open(); } }, 1000);
     };
   };
   } catch (err) { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} window.__yyAgeWait = false; try { var h0 = document.getElementById("yy-age-host"); if (h0) h0.remove(); dispatchEvent(new Event("yy-age-ok")); } catch (e) {} }

@@ -367,7 +367,7 @@
         sec("Type"); opt("🪜 Escalier", SCf.t === "s", function () { H.stair.t = "s"; }); opt("🪜 Échelle", SCf.t === "l", function () { H.stair.t = "l"; });
         sec("Mur"); [["Ouest", 0], ["Est", 1], ["Nord", 2], ["Sud", 3]].forEach(function (w) { opt(w[0], SCf.side === w[1], function () { H.stair.side = w[1]; }); });
         sec("Sens de montée"); opt("↔ Inverser", false, function () { H.stair.flip = H.stair.flip ? 0 : 1; });
-        sec("Position le long du mur"); opt("◀ Reculer", false, function () { H.stair.c -= .5; }); opt("Avancer ▶", false, function () { H.stair.c += .5; }); opt("Centrer", false, function () { H.stair.c = 0; });
+        sec("Position le long du mur"); opt("◀︎ Reculer", false, function () { H.stair.c -= .5; }); opt("Avancer ▶︎", false, function () { H.stair.c += .5; }); opt("Centrer", false, function () { H.stair.c = 0; });
         var info = document.createElement("p"); info.style.cssText = "font-size:12px;margin-top:10px"; info.textContent = "Utilise « ⬆ Étage » pour voir le plancher du haut. L'escalier et l'échelle ne gênent pas les meubles : ils sont déplacés si besoin."; dr.appendChild(info);
       } else if (mode === "dec") {
         dr.innerHTML = "<h3>Sols & murs</h3>";
