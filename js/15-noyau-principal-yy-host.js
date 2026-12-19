@@ -928,7 +928,25 @@
     <div class="yy-clog" id="yyClog" role="dialog" aria-modal="true" aria-labelledby="yyClogTitle"><div class="yy-clog-box">
       <div class="yy-clog-head"><h2 id="yyClogTitle">Journal des modifications</h2><button type="button" class="yy-clog-x" id="yyClogX" aria-label="Fermer">✕︎</button></div>
       <div class="yy-clog-body">
-        <div class="yy-clog-ver">Version 3.0 <span class="yy-clog-tag">NOUVEAU</span><small>28 novembre 2026</small></div>
+        <div class="yy-clog-ver">Version 3.6 <span class="yy-clog-tag">NOUVEAU</span><small>18 décembre 2026</small></div>
+        <ul>
+          <li><b>Nuée de pixelanus</b> : devient un calque qui se combine avec un autre effet de particules (chip « Calque » chez le styliste). Les points volent maintenant juste au-dessus du sol, ils ne disparaissent plus dans les tapis ni pendant la marche.</li>
+          <li><b>Emotes</b> : le joueur ne peut plus bouger ni sauter pendant une emote (Échap l'annule).</li>
+          <li><b>Coffre</b> : le coffre au trésor de ta maison s'ouvre (touche F) et permet de vider ton inventaire d'un clic (32 cases, partagé entre tes coffres).</li>
+          <li><b>Lumières de la maison</b> : correction en solo et en multijoueur. Les 4 lampes les plus proches du joueur (et non de la caméra) sur le même étage éclairent la pièce, avec des fondus au lieu de sauts d'intensité.</li>
+          <li><b>Poe Toaster</b> : combat beaucoup plus difficile. Plusieurs tartines en même temps, vitesses variables, tartines rapides et croûtonnées (2 coups), toucher dans le vide t'étourdit, et le Poe se protège par moments (toucher à ce moment-là est puni). 20 tartines à repousser, 5 vies.</li>
+          <li><b>La mine</b> : nouveau décor dans le style du site (contours sombres, terre chaude, panneau MINE, galeries étayées, lueur de torche).</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.5<small>18 décembre 2026</small></div>
+        <ul>
+          <li><b>Inventaire</b> : 16 cases, piles de 32. Touche <b>E</b> sur le site principal, dans le monde 3D et en multijoueur (en 3D et en multijoueur, E ouvre l'inventaire quand il n'y a rien à utiliser à côté de toi). Sur téléphone : <b>4 appuis sur l'écran en moins de 2 secondes</b>. On y trouve le bouton <b>mode destruction de l'environnement</b> et on peut déplacer, fusionner et jeter les piles.</li>
+          <li><b>Outils de Gertrude</b> : une nouvelle boutique du Grand Marché interdimensionnel (emplacement n° 7). Haches (bois, pierre, fer, diamant) et pioches (bois, pierre, fer, diamant, yoleyolite), achetées en Gertrudecoins. On peut aussi y <b>revendre</b> le bois, la pierre et les minerais.</li>
+          <li><b>Récolte</b> : avec une hache et le mode destruction, coupe des arbres dans la forêt 2D et dans le monde 3D (ils repoussent). Avec une pioche, mine les rochers du monde 3D et la mine de la grotte : pierre, charbon, sucre, fer, or, diamant et yoleyolite (chaque minerai demande un niveau de pioche).</li>
+          <li><b>La grotte de la gare a deux chemins</b> : le chemin du dragon, et le chemin de la <b>mine</b> (roche à creuser, minerais, filon renouvelable, ambiance sombre à la torche).</li>
+          <li><b>Poe Toaster</b> : une animation de victoire (feux d'artifice, confettis, grille-pain qui saute, bannière VICTOIRE !) quand on libère les aracnus pixelanus.</li>
+          <li><b>Multijoueur</b> : 8 emotes (salut, danse, rire, tristesse, applaudissements, cœur, réflexion, colère) avec une animation du personnage et une bulle au-dessus de la tête, accessibles par le bouton 😀 du chat ou la touche <b>I</b> ; un nouveau minijeu, la <b>chasse aux aracnus</b> (portail IV) dont le score est annoncé dans le chat ; la maison multijoueur utilise maintenant le même système de lumière que la maison solo (lampes qui éclairent la pièce).</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.0<small>28 novembre 2026</small></div>
         <ul>
           <li><b>Le grand marche interdimensionnel</b> : nouvelle destination de la gare. Une cite de pierre flottante style Rata Sum, en pixel art : terrasses, pyramides, cristaux tailles, colonnes, palmiers de l'ile des yoleyole, cubes 3D flottants, canards en toge, golems, gong, fontaines, orgue de cristal, sons et musique. 9 emplacements de boutiques a venir.</li>
           <li><b>La fabrique de cookies</b> : un nouveau batiment dans le village (a droite du chateau, et parmi les destinations de la gare). Au kiosque, clique pour cuire tes premiers cookies, puis achete la fabrique pour 1 000 cookies. Si tu en as deja une, tu peux y entrer.</li>
@@ -1203,6 +1221,7 @@
     <div class="yy-kaplou-dialog" id="yyKaplouDialog">
       <div class="yy-kaplou-name">KaplouTch</div>
       <div class="yy-kaplou-text" id="yyKaplouText"></div>
+      <div class="yy-joser-btns" id="yyKaplouBtns"><button type="button" data-a="yes">Oui, montre-moi</button><button type="button" data-a="no">Non merci</button></div>
     </div>
 
     <div class="yy-kaplou-dialog" id="yyJoserDialog">
@@ -1328,7 +1347,7 @@
   var oceanBack = root.getElementById("yyOceanBack");
   var oceanInner = root.getElementById("yyOceanInner");
   var kaplouDialog = root.getElementById("yyKaplouDialog");
-  var kaplouText = root.getElementById("yyKaplouText");
+  var kaplouText = root.getElementById("yyKaplouText"), kaplouBtns = root.getElementById("yyKaplouBtns"), kaplouAsking = false;
   var joserDialog = root.getElementById("yyJoserDialog");
   var joserText = root.getElementById("yyJoserText");
   var joserBtns = root.getElementById("yyJoserBtns");
@@ -1994,9 +2013,10 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     if (kaplouEl && kaplouEl.parentNode) kaplouEl.parentNode.removeChild(kaplouEl);
     kaplouEl = null;
     kaplouDialog.classList.remove("yy-show");
-    kaplouDialogOpen = false;
+    kaplouDialogOpen = false; kaplouAsking = false; kaplouBtns.classList.remove("yy-on");
     kaplouText.textContent = "";
   }
+  var KAPLOU_SPICY = "здравствуйте, я Каплуч, и я ... хочу показать тебе кое-что острое. Veux-tu voir des choses épicées ?";
   function spawnKaplou() {
     removeKaplou();
     if (window.__YYASM && window.__YYASM.phase().state !== "none") return;
@@ -2028,13 +2048,13 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     SFX.kaplou();
     el.classList.add("yy-kaplou-zoom");
     setTimeout(function () {
+      var ask = Math.random() < 1 / 3;   /* une fois sur trois, il propose de montrer sa page « epicee » */
       kaplouDialog.classList.add("yy-show");
-      typeOut(kaplouText, KAPLOU_TEXT);
+      typeOut(kaplouText, ask ? KAPLOU_SPICY : KAPLOU_TEXT, ask ? function () { kaplouAsking = true; kaplouBtns.classList.add("yy-on"); } : null);
     }, 450);
   }
-  kaplouDialog.addEventListener("click", function () {
-    if (!kaplouDialogOpen) return;
-    kaplouDialogOpen = false;
+  function kaplouClose() {
+    kaplouDialogOpen = false; kaplouAsking = false; kaplouBtns.classList.remove("yy-on");
     kaplouDialog.classList.remove("yy-show");
     kaplouText.textContent = "";
     var el = kaplouEl;
@@ -2042,6 +2062,12 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
       if (el && el.parentNode) el.parentNode.removeChild(el);
       if (el === kaplouEl) kaplouEl = null;
     }, 300);
+  }
+  kaplouDialog.addEventListener("click", function () { if (!kaplouDialogOpen || kaplouAsking) return; kaplouClose(); });
+  kaplouBtns.addEventListener("click", function (e) {
+    e.stopPropagation(); var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+    if (b.getAttribute("data-a") === "yes") { try { window.__openKaplouHub(); } catch (x) {} }
+    kaplouClose();
   });
 
   /* ============================================================
@@ -4510,6 +4536,12 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     function openClog() { lastFocus = btn; clog.classList.add("yy-show"); try { SFX.click(); } catch (e) {} root.getElementById("yyClogX").focus(); }
     function closeClog() { if (!clog.classList.contains("yy-show")) return; clog.classList.remove("yy-show"); try { SFX.back(); } catch (e) {} if (lastFocus) lastFocus.focus(); }
     btn.addEventListener("click", openClog);
+    /* 3 clics de suite en moins d'une minute sur ce bouton : fait apparaitre le bouton de sauvegarde (comme la touche P sur PC) */
+    var infoClicks = [];
+    btn.addEventListener("click", function () {
+      var t = Date.now(); infoClicks.push(t); infoClicks = infoClicks.filter(function (x) { return t - x <= 60000; });
+      if (infoClicks.length >= 3) { infoClicks = []; try { if (window.__yySauvegarde && window.__yySauvegarde.show) { window.__yySauvegarde.show(); closeClog(); try { SFX.click(); } catch (e) {} } } catch (e) {} }
+    });
     root.getElementById("yyClogX").addEventListener("click", closeClog);
     clog.addEventListener("click", function (e) { if (e.target === clog) closeClog(); });
     window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeClog(); });

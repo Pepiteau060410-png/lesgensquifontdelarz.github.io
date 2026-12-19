@@ -90,10 +90,26 @@
       var kn = new T.Group(); kn.position.set(0, -.27, 0); hip.add(kn); bx(kn, .28, .17, .32, 0, -.1, 0, pants); bx(kn, .3, .08, .44, 0, -.2, -.05, shoe); bx(kn, .3, .03, .46, 0, -.255, -.05, 0x111111);
       legs.push([hip, kn]);
     });
-    g.userData.av = { rig: rig, lean: lean, top: top, head: head, arms: arms, legs: legs, ph: 0, t: 0, st: { sp: 0, air: 0, sit: 0, run: 0 } };
+    g.userData.av = { T: T, rig: rig, lean: lean, top: top, head: head, arms: arms, legs: legs, ph: 0, t: 0, st: { sp: 0, air: 0, sit: 0, run: 0 } };
     return g;
   }
   function ease(o, k, v, f) { o.rotation[k] += (v - o.rotation[k]) * f; }
+  /* ---- emotes : 0 salut, 1 danse, 2 rire, 3 triste, 4 applaudir, 5 coeur, 6 reflechir, 7 colere ---- */
+  var EMO = [["👋", "Salut"], ["💃", "Danse"], ["😂", "Rire"], ["😢", "Triste"], ["👏", "Applaudir"], ["❤️", "Cœur"], ["🤔", "Réfléchir"], ["😡", "Colère"]];
+  function emoTex(T, ch) {
+    var c = document.createElement("canvas"); c.width = c.height = 96; var x = c.getContext("2d");
+    x.fillStyle = "rgba(255,255,255,.92)"; x.strokeStyle = "#111"; x.lineWidth = 6; x.beginPath(); x.arc(48, 46, 38, 0, 6.283); x.fill(); x.stroke();
+    x.font = "52px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, 48, 50);
+    var t = new T.CanvasTexture(c); return t;
+  }
+  function emote(g, id) {
+    var a = g && g.userData && g.userData.av; if (!a || id < 0 || id >= EMO.length) return;
+    if (a.emo && a.emo.sprite) { try { g.remove(a.emo.sprite); } catch (e) {} }
+    var sp = null;
+    try { sp = new a.T.Sprite(new a.T.SpriteMaterial({ map: emoTex(a.T, EMO[id][0]), transparent: true, depthTest: false })); sp.scale.set(1.05, 1.05, 1); sp.position.set(0, 3.5, 0); sp.renderOrder = 10; g.add(sp); } catch (e) {}
+    a.emo = { id: id, t: 0, dur: id === 1 ? 4 : 2.8, sprite: sp };
+  }
+  function emoteStop(g) { var a = g && g.userData && g.userData.av; if (a && a.emo) { if (a.emo.sprite) { try { g.remove(a.emo.sprite); } catch (e) {} } a.emo = null; } }
   function animate(g, dt, sp, air, sit) {
     var a = g && g.userData && g.userData.av; if (!a) return; dt = Math.min(.1, dt || .016); a.t += dt;
     var s = a.st, k = Math.min(1, dt * 12);
@@ -101,17 +117,35 @@
     var run = Math.max(0, Math.min(1, (s.sp - 4.2) / 2)), walk = Math.max(0, Math.min(1, s.sp / 2.4)) * (1 - s.air) * (1 - s.sit);
     a.ph += dt * (s.sp > .2 ? 5.2 + s.sp * 1.05 : 0);
     var sw = Math.sin(a.ph), sw2 = Math.sin(a.ph + Math.PI), amp = (.55 + run * .5) * walk, bend = (.25 + run * .5) * walk;
-    var armAmp = (.5 + run * .55) * walk, br = Math.sin(a.t * 1.7) * .02;
-    var L = a.legs, A = a.arms, jump = s.air, sitv = s.sit;
-    /* jambes */
-    ease(L[0][0], "x", sw * amp * (1 - jump) * (1 - sitv) + jump * .45 + sitv * 1.5, k); ease(L[1][0], "x", sw2 * amp * (1 - jump) * (1 - sitv) + jump * .2 + sitv * 1.5, k);
-    ease(L[0][1], "x", -Math.max(0, -sw) * bend * (1 - jump) * (1 - sitv) - jump * .95 - sitv * 1.5, k); ease(L[1][1], "x", -Math.max(0, -sw2) * bend * (1 - jump) * (1 - sitv) - jump * .75 - sitv * 1.5, k);
-    /* bras */
-    ease(A[0][0], "x", sw2 * armAmp * (1 - jump) * (1 - sitv) + jump * 2.5 + sitv * .5 + br, k); ease(A[1][0], "x", sw * armAmp * (1 - jump) * (1 - sitv) + jump * 2.3 + sitv * .5 - br, k);
-    ease(A[0][1], "x", .22 + run * .9 * walk + jump * .2 + sitv * 1.0, k); ease(A[1][1], "x", .22 + run * .9 * walk + jump * .2 + sitv * 1.0, k);
-    ease(A[0][0], "z", -.06 - jump * .5, k); ease(A[1][0], "z", .06 + jump * .5, k);
-    /* buste : penche en courant, respire, rebondit */
-    ease(a.lean, "x", -.04 - run * .22 * walk - jump * .05 + sitv * .06, k); a.rig.position.y += ((Math.abs(Math.sin(a.ph * 2)) * .04 * walk + Math.sin(a.t * 1.7) * .008 - sitv * .08) - a.rig.position.y) * k;
+    var armAmp = (.5 + run * .55) * walk, br = Math.sin(a.t * 1.7) * .02, L = a.legs, A = a.arms, jump = s.air, sitv = s.sit;
+    var tL0 = sw * amp * (1 - jump) * (1 - sitv) + jump * .45 + sitv * 1.5, tL1 = sw2 * amp * (1 - jump) * (1 - sitv) + jump * .2 + sitv * 1.5;
+    var tS0 = -Math.max(0, -sw) * bend * (1 - jump) * (1 - sitv) - jump * .95 - sitv * 1.5, tS1 = -Math.max(0, -sw2) * bend * (1 - jump) * (1 - sitv) - jump * .75 - sitv * 1.5;
+    var tA0 = sw2 * armAmp * (1 - jump) * (1 - sitv) + jump * 2.5 + sitv * .5 + br, tA1 = sw * armAmp * (1 - jump) * (1 - sitv) + jump * 2.3 + sitv * .5 - br;
+    var tE0 = .22 + run * .9 * walk + jump * .2 + sitv * 1.0, tE1 = tE0, tZ0 = -.06 - jump * .5, tZ1 = .06 + jump * .5;
+    var tLean = -.04 - run * .22 * walk - jump * .05 + sitv * .06, tLeanZ = 0, tRig = Math.abs(Math.sin(a.ph * 2)) * .04 * walk + Math.sin(a.t * 1.7) * .008 - sitv * .08;
+    /* emote en cours : elle remplace la pose (et s'arrete des qu'on bouge / s'assoit) */
+    var em = a.emo;
+    if (em) {
+      em.t += dt;
+      if (em.t > em.dur || s.sp > 1.4 || sitv > .5 || s.air > .5) { if (em.sprite) { try { g.remove(em.sprite); } catch (e) {} } a.emo = em = null; }
+      else {
+        var t = em.t, id = em.id, ph = Math.min(1, t * 5), fade = Math.max(0, Math.min(1, (em.dur - t) * 3));
+        if (em.sprite) { em.sprite.position.y = 3.4 + Math.sin(t * 5) * .06 + Math.min(.4, t * 1.2); em.sprite.material.opacity = fade; var sc = 1.05 * Math.min(1, t * 6); em.sprite.scale.set(sc, sc, 1); }
+        tL0 = tL1 = 0; tS0 = tS1 = 0;
+        if (id === 0) { tA1 = 2.7 * ph; tZ1 = .5 + Math.sin(t * 11) * .45; tE1 = .5 + Math.sin(t * 11) * .3; tA0 = .1; tE0 = .2; }
+        else if (id === 1) { var bt = Math.sin(t * 9); tRig = Math.abs(bt) * .16; tA0 = 1.9 + bt * 1.1; tA1 = 1.9 - bt * 1.1; tE0 = tE1 = .8; tL0 = bt * .45; tL1 = -bt * .45; tS0 = -Math.max(0, bt) * .6; tS1 = -Math.max(0, -bt) * .6; tLeanZ = bt * .16; g.rotation.y += dt * 2.2; }
+        else if (id === 2) { tLean = .22 + Math.sin(t * 20) * .07; tRig = Math.abs(Math.sin(t * 14)) * .05; tA0 = tA1 = .9; tE0 = tE1 = 1.5; }
+        else if (id === 3) { tLean = -.38 * ph; tA0 = tA1 = .05; tE0 = tE1 = .1; tRig = -.03 * ph; }
+        else if (id === 4) { tA0 = tA1 = 1.25; tE0 = tE1 = 1.2; var cl = Math.sin(t * 15); tZ0 = -.25 + cl * .24; tZ1 = .25 - cl * .24; }
+        else if (id === 5) { tA0 = tA1 = 2.95 * ph; tE0 = tE1 = .55; tZ0 = -.55 * ph; tZ1 = .55 * ph; tRig = Math.sin(t * 6) * .02; }
+        else if (id === 6) { tA1 = 1.0; tE1 = 2.1; tA0 = .6; tE0 = 1.2; tLeanZ = .08; tLean = .05; }
+        else if (id === 7) { var st = Math.sin(t * 16); tL0 = st * .3; tL1 = -st * .3; tA0 = tA1 = .1; tE0 = tE1 = 1.35; tLeanZ = Math.sin(t * 30) * .05; tLean = -.12; tRig = Math.abs(st) * .02; }
+      }
+    }
+    ease(L[0][0], "x", tL0, k); ease(L[1][0], "x", tL1, k); ease(L[0][1], "x", tS0, k); ease(L[1][1], "x", tS1, k);
+    ease(A[0][0], "x", tA0, k); ease(A[1][0], "x", tA1, k); ease(A[0][1], "x", tE0, k); ease(A[1][1], "x", tE1, k);
+    ease(A[0][0], "z", tZ0, k); ease(A[1][0], "z", tZ1, k);
+    ease(a.lean, "x", tLean, k); ease(a.lean, "z", tLeanZ, k); a.rig.position.y += (tRig - a.rig.position.y) * k;
   }
-  window.YYAvatar = { build: build, animate: animate, LOOK: LOOK };
+    window.YYAvatar = { build: build, animate: animate, emote: emote, emoteStop: emoteStop, EMO: EMO, LOOK: LOOK };
 })();

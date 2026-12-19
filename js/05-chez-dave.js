@@ -549,5 +549,26 @@ window.__openDave = function (onClose) {
       setTimeout(function () { if (daveFloat.style.display !== "none") openDaveDialog(); }, 900);
     });
   });
+
+  /* ---- KaplouTch au sex shop : 2 chances sur 3 de le croiser ; si on lui clique dessus il propose TOUJOURS de montrer sa page ---- */
+  (function () {
+    if (Math.random() >= 2 / 3 || !window.__KAPLOU_B64) return;
+    var kf = document.createElement("div"); kf.className = "yy-dave-float"; kf.id = "kapFloat"; kf.title = "psst..."; kf.style.width = "112px";
+    var ki = document.createElement("img"); ki.src = window.__KAPLOU_B64; ki.alt = "KaplouTch"; ki.draggable = false; ki.style.cssText = "width:100%;height:auto;display:block"; kf.appendChild(ki); grid.appendChild(kf);
+    function placeK() {
+      var maxX = Math.max(0, grid.clientWidth - kf.offsetWidth), maxY = Math.max(0, grid.scrollHeight - kf.offsetHeight);
+      if (!kf.__placed) { kf.__placed = 1; kf.style.left = Math.round(Math.random() * maxX) + "px"; kf.style.top = Math.round(Math.random() * maxY) + "px"; }
+      kf.style.left = Math.min(parseFloat(kf.style.left) || 0, maxX) + "px"; kf.style.top = Math.min(parseFloat(kf.style.top) || 0, maxY) + "px";
+    }
+    ki.addEventListener("load", placeK); requestAnimationFrame(function () { requestAnimationFrame(placeK); }); setTimeout(placeK, 500); setTimeout(placeK, 1500); window.addEventListener("resize", placeK);
+    var kd = document.createElement("div"); kd.className = "yy-dave-dialog"; kd.id = "kapDialog";
+    kd.innerHTML = "<div class='yy-dave-portrait'><img alt='KaplouTch'></div><div class='yy-dave-body'><div class='yy-dave-name'>KaplouTch</div><div class='yy-dave-text'></div><div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:10px'><button type='button' class='yy-dave-close' data-a='yes'>Oui, montre-moi</button><button type='button' class='yy-dave-close' data-a='no'>Non merci</button></div></div>";
+    kd.querySelector("img").src = window.__KAPLOU_B64; root.appendChild(kd);
+    var ktext = kd.querySelector(".yy-dave-text"), kopen = false;
+    function closeK() { kopen = false; kd.classList.remove("yy-show"); ktext.textContent = ""; }
+    function openK(e) { if (e) { e.preventDefault(); e.stopPropagation(); } if (kopen) return; kopen = true; closeDaveDialog(); kd.classList.add("yy-show"); typeOut(ktext, "здравствуйте, я Каплуч, и я ... хочу показать тебе кое-что острое. Veux-tu voir des choses épicées ?"); }
+    kf.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); kf.addEventListener("click", openK);
+    kd.addEventListener("click", function (e) { e.stopPropagation(); var b = e.target.closest ? e.target.closest("button") : null; if (!b) return; if (b.getAttribute("data-a") === "yes") { closeK(); try { window.__openKaplouHub(); } catch (x) {} } else closeK(); });
+  })();
   window.addEventListener("resize", clampDave);
 };

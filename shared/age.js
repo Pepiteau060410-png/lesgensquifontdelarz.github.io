@@ -18,6 +18,28 @@
     var s = ""; for (var k in paths) if (paths[k]) s += "<path fill='" + k + "' d='" + paths[k] + "'/>";
     return "<svg viewBox='0 0 " + N + " " + N + "' width='" + (px || 64) + "' height='" + (px || 64) + "' shape-rendering='crispEdges' style='image-rendering:pixelated;display:block' role='img' aria-label='Moins de 18 ans'>" + s + "</svg>";
   };
+  /* ---- mort du joueur (enigme du dragon ratee) : le site est bloque 1 minute, sur toutes les pages ---- */
+  var deathHost = null, deathTimer = 0;
+  function deathUntil() { try { var o = JSON.parse(localStorage.getItem("yyDragon") || "null"); return o && o.deadUntil > 0 ? +o.deadUntil : 0; } catch (e) { return 0; } }
+  function showDeath() {
+    if (deathHost) return; var until = deathUntil(); if (until <= Date.now()) return;
+    deathHost = document.createElement("div"); deathHost.id = "yy-death-host"; deathHost.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:block;background:#1a0000";
+    var sh2 = deathHost.attachShadow ? deathHost.attachShadow({ mode: "open" }) : deathHost;
+    sh2.innerHTML = "<style>:host{all:initial}#d{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;background:#1a0000 repeating-conic-gradient(rgba(0,0,0,.35) 0 25%,transparent 0 50%) 0 0/4px 4px;display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Courier New',Courier,monospace;color:#2b1d14}" +
+      ".box{position:relative;width:min(94vw,520px);padding:30px 22px 22px;background:#f4efe3;border:4px solid #111;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #c9c1b2,6px 6px 0 #d42a1e;text-align:center}" +
+      ".tag{position:absolute;left:12px;top:-19px;padding:3px 12px;border:3px solid #111;background:#d42a1e;color:#fff;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}" +
+      "h1{margin:0 0 8px;font-size:clamp(20px,6vw,28px);letter-spacing:.06em;text-transform:uppercase}p{margin:8px 0;font-size:clamp(14px,3.8vw,16px);line-height:1.5}#t{font:900 clamp(34px,12vw,56px) 'Courier New',monospace;color:#d42a1e;text-shadow:3px 3px 0 #111;margin:10px 0}</style>" +
+      "<div id='d'><div class='box'><div class='tag'>Fin de partie</div><h1>Tu es mort(e)</h1><p>Le dragon t'a réduit(e) en cendres.<br>Tu pourras revenir sur le site dans :</p><div id='t'>1:00</div><p style='font-size:12px;opacity:.7'>(Les cendres repoussent vite. Patience.)</p></div></div>";
+    document.documentElement.appendChild(deathHost);
+    var t = sh2.getElementById("t");
+    function tick() { var left = Math.max(0, Math.ceil((deathUntil() - Date.now()) / 1000)); t.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2); if (left <= 0) { clearInterval(deathTimer); deathHost.remove(); deathHost = null; try { dispatchEvent(new Event("yy-death-over")); } catch (e) {} } }
+    tick(); deathTimer = setInterval(tick, 250);
+  }
+  ["keydown", "keyup", "keypress", "wheel", "touchstart", "mousedown", "pointerdown", "click", "contextmenu"].forEach(function (ev) {
+    addEventListener(ev, function (e) { if (!deathHost || !deathHost.parentNode) return; e.stopImmediatePropagation(); try { e.preventDefault(); } catch (x) {} }, true);
+  });
+  window.__yyDeath = function (ms) { try { var o = JSON.parse(localStorage.getItem("yyDragon") || "null") || {}; o.deadUntil = Date.now() + (ms || 60000); localStorage.setItem("yyDragon", JSON.stringify(o)); } catch (e) {} showDeath(); };
+  showDeath();
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
   try {
   window.__yyAgeWait = true;

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaploutch Hub – Taches de café en HD</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23ff9000'/%3E%3Cpath%20d='M32%2010c9%200%2017%206%2019%2015%203%203%205%208%203%2014-2%208-10%2015-21%2015-12%200-21-7-22-17-1-6%203-10%206-13%202-8%207-14%2015-14z'%20fill='%233b1f0e'/%3E%3Ccircle%20cx='32'%20cy='33'%20r='13'%20fill='none'%20stroke='%236b3a1a'%20stroke-width='3'/%3E%3Ccircle%20cx='51'%20cy='13'%20r='4'%20fill='%233b1f0e'/%3E%3Ccircle%20cx='12'%20cy='51'%20r='3'%20fill='%233b1f0e'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#000;--panel:#1b1b1b;--line:#2c2c2c;--txt:#fff;--mute:#9a9a9a;--acc:#ff9000;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+header{background:#000;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1280px;margin:auto;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:700;letter-spacing:-1px}
+.logo b{background:var(--acc);color:#000;padding:0 6px;border-radius:4px;margin-left:2px}
+.search{flex:1;min-width:200px;display:flex}
+.search input{flex:1;background:#2b2b2b;border:0;color:#fff;padding:10px 14px;border-radius:4px 0 0 4px;font-size:14px}
+.search button{background:var(--acc);border:0;padding:0 16px;border-radius:0 4px 4px 0;font-weight:700;cursor:pointer}
+.btn{background:var(--acc);color:#000;font-weight:700;padding:9px 14px;border-radius:4px}
+nav{max-width:1280px;margin:auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;color:var(--mute);font-weight:700;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-size:14px}
+nav button.on,nav button:hover{color:#fff;border-color:var(--acc)}
+main{max-width:1280px;margin:auto;padding:16px}
+.ad{background:linear-gradient(90deg,#2a1700,#000 60%);border:1px dashed var(--acc);padding:14px 18px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.ad small{color:var(--mute)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pills button{background:var(--panel);border:1px solid var(--line);color:#ddd;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:13px}
+.pills button.on,.pills button:hover{background:var(--acc);color:#000;border-color:var(--acc)}
+h2{font-size:18px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{cursor:pointer}
+.th{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#333,#111);border-radius:4px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.card:hover .th img{transform:scale(1.05)}
+.card:hover h3{color:var(--acc)}
+.dur,.hd{position:absolute;bottom:6px;font-size:11px;font-weight:700;background:rgba(0,0,0,.8);padding:2px 5px;border-radius:3px}
+.dur{right:6px}.hd{left:6px;color:var(--acc)}
+.card h3{font-size:14px;margin:8px 0 2px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--mute);font-size:12px;display:flex;gap:10px;align-items:center}
+.meta .up{color:#4cc15a;font-weight:700}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:24px 16px;color:var(--mute);font-size:12px;text-align:center}
+footer p{max-width:760px;margin:6px auto}
+/* Vérification d’âge */
+#gate{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+#gate .box{max-width:480px}
+#gate h1{font-size:30px;margin:10px 0}
+#gate p{color:var(--mute)}
+#gate .row{display:flex;gap:10px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+#gate .no{background:#2b2b2b;color:#fff;padding:9px 14px;border-radius:4px;font-weight:700}
+/* Lecteur */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:15;display:none;align-items:center;justify-content:center;padding:16px}
+#modal.open{display:flex}
+.player{width:min(960px,100%)}
+.player .frame{aspect-ratio:16/9;background:#000}
+.player iframe{width:100%;height:100%;border:0}
+.player h2{margin:12px 0 4px}
+.close{float:right;background:var(--acc);border:0;font-weight:700;padding:6px 12px;border-radius:4px;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <div class="logo">Kaploutch<b>Hub</b></div>
+    <h1>Ce site contient des taches de café brûlantes, noires et bien corsées</h1>
+    <p>En entrant, vous confirmez avoir l’âge de boire du café sans lait et de l’aimer bien noir.</p>
+    <div class="row">
+      <a href="#" class="btn" id="enter">J’ai l’âge de boire du café – Entrer</a>
+      <a href="https://www.youtube.com" class="no">Je préfère le thé</a>
+    </div>
+    <small style="color:#666">Cette page est une parodie artistique. Rien que des taches, et du café.</small>
+  </div>
+</div>
+
+<header>
+  <div class="bar">
+    <a class="logo" href="#">Kaploutch<b>Hub</b></a>
+    <form class="search" id="searchForm">
+      <input id="q" type="search" placeholder="Rechercher une tache bien noire et bien chaude près de chez vous" aria-label="Rechercher">
+      <button>Rechercher</button>
+    </form>
+    <a class="btn" href="#">Passer Grand Cru</a>
+  </div>
+  <nav id="tabs">
+    <button class="on" data-sort="new">Tout juste renversées</button>
+    <button data-sort="views">Les plus corsées</button>
+    <button data-sort="rating">Les plus brûlantes</button>
+  </nav>
+</header>
+
+<main>
+  <div class="ad">
+    <div><b>Des taches de café seules près de chez vous !</b><br><small>Publicité – 100 % fictive, comme tout le reste</small></div>
+    <a class="btn" href="#">Les rencontrer</a>
+  </div>
+  <div class="pills" id="pills"></div>
+  <h2 id="title">Taches du moment</h2>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>Aucune tache ne correspond. Essayez un autre mot-clé ou renversez une autre tasse.</div>
+</main>
+
+<footer>
+  <p><a href="index.html" style="color:#ff9000;font-weight:700">← Retour au site des yoleyole</a></p>
+  <p>Mentions légales fictives · Politique de confidentialité imaginaire · Signaler une tache trop tiède</p>
+  <p>Kaploutch Hub est une œuvre parodique. Aucune tasse n’a été maltraitée. Les vidéos affichées sont hébergées par YouTube et appartiennent à leurs ayants droit.</p>
+</footer>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="player">
+    <button class="close" id="close">Fermer</button>
+    <div class="frame" id="frame"></div>
+    <h2 id="mTitle"></h2>
+    <div class="meta" id="mMeta"></div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   ➜ AJOUTER VOS VIDÉOS ICI
+   Copiez une ligne et remplacez les valeurs.
+   - url      : lien YouTube (watch?v=…, youtu.be/…, shorts/… ou embed/…)
+   - title    : titre affiché
+   - category : catégorie (crée automatiquement une pastille de filtre)
+   - views    : nombre de vues affiché (fictif, libre)
+   - rating   : note en % (fictive, libre)
+   - duration : durée affichée, ex. "12:34" (fictive, libre)
+   - date     : "AAAA-MM-JJ" pour l’ordre des nouveautés (facultatif)
+   ================================================================ */
+const VIDEOS = [
+  { url:"https://www.youtube.com/watch?v=0sNgCUBVwpw", title:"Une tache bien noire, sans sucre", category:"Corsé", views:1520000, rating:97, duration:"3:33", date:"2026-12-10" },
+  { url:"https://youtu.be/nGR4BD2sAqs?t=197", title:"Ma première fois : une tache sur la nappe", category:"Premières fois", views:310000, rating:91, duration:"0:19", date:"2026-12-08" },
+  { url:"https://youtube.com/shorts/d9hp17VcY5M", title:"le café se fait touiller bien au fond", category:"Ça déborde", views:890000, rating:88, duration:"4:12", date:"2026-12-12" }
+];
+/* ================================================================ */
+
+const $ = s => document.querySelector(s);
+const fmt = n => n>=1e6 ? (n/1e6).toFixed(1).replace(".0","")+" M" : n>=1e3 ? Math.round(n/1e3)+" k" : String(n);
+
+function ytId(url){
+  const m = String(url).match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+const list = VIDEOS.map((v,i)=>({views:0,rating:90,duration:"",date:"2000-01-01",category:"Divers",...v,id:ytId(v.url),i})).filter(v=>v.id);
+
+let state = {cat:"Tout", sort:"new", q:""};
+
+function renderPills(){
+  const cats = ["Tout",...new Set(list.map(v=>v.category))];
+  $("#pills").innerHTML = cats.map(c=>`<button class="${c===state.cat?"on":""}" data-c="${c}">${c}</button>`).join("");
+}
+
+function render(){
+  let r = list.filter(v=>(state.cat==="Tout"||v.category===state.cat) && v.title.toLowerCase().includes(state.q));
+  const by = {new:(a,b)=>b.date.localeCompare(a.date), views:(a,b)=>b.views-a.views, rating:(a,b)=>b.rating-a.rating};
+  r.sort(by[state.sort]);
+  $("#grid").innerHTML = r.map(v=>`
+    <article class="card" tabindex="0" data-i="${v.i}">
+      <div class="th">
+        <img loading="lazy" alt="" src="https://img.youtube.com/vi/${v.id}/hqdefault.jpg" onerror="this.remove()">
+        <span class="hd">HD</span>${v.duration?`<span class="dur">${v.duration}</span>`:""}
+      </div>
+      <h3></h3>
+      <div class="meta"><span class="up">👍 ${v.rating} %</span><span>${fmt(v.views)} vues</span></div>
+    </article>`).join("");
+  // titres insérés en texte brut (évite toute injection HTML)
+  $("#grid").querySelectorAll(".card").forEach((el,k)=>el.querySelector("h3").textContent=r[k].title);
+  $("#empty").hidden = r.length>0;
+  $("#title").textContent = state.cat==="Tout" ? "Taches du moment" : state.cat;
+}
+
+function openVideo(i){
+  const v = list.find(x=>x.i==i); if(!v) return;
+  $("#frame").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  $("#mTitle").textContent = v.title;
+  $("#mMeta").innerHTML = `<span class="up">👍 ${v.rating} %</span><span>${fmt(v.views)} vues</span><span>${v.category}</span>`;
+  $("#modal").classList.add("open");
+}
+function closeVideo(){ $("#modal").classList.remove("open"); $("#frame").innerHTML=""; }
+
+$("#grid").addEventListener("click",e=>{const c=e.target.closest(".card"); if(c) openVideo(c.dataset.i)});
+$("#grid").addEventListener("keydown",e=>{if(e.key==="Enter"){const c=e.target.closest(".card"); if(c) openVideo(c.dataset.i)}});
+$("#pills").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; state.cat=b.dataset.c; renderPills(); render()});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; state.sort=b.dataset.sort; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); render()});
+$("#searchForm").addEventListener("submit",e=>{e.preventDefault(); state.q=$("#q").value.trim().toLowerCase(); render()});
+$("#close").addEventListener("click",closeVideo);
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal") closeVideo()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape") closeVideo()});
+$("#enter").addEventListener("click",e=>{e.preventDefault(); $("#gate").style.display="none"});
+
+renderPills(); render();
+</script>
+</body>
+</html>

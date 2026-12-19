@@ -71,11 +71,13 @@
   var circles = [], boxes = [];
   function circ(x, z, r) { circles.push({ x: x, z: z, r: r }); }
   function box(x, z, hw, hd) { boxes.push({ x: x, z: z, hw: hw, hd: hd }); }
-  var INSTS = [];
+  var INSTS = [], INST_REC = null, TREES = [], ROCKS = [];
   function inst(geo, material, max) {
-    var m = new THREE.InstancedMesh(geo, material, max); var n = 0; m.frustumCulled = false; var d = new THREE.Object3D(), c = new THREE.Color(); forest.add(m);
+    var m = new THREE.InstancedMesh(geo, material, max); var n = 0, mats = []; m.frustumCulled = false; var d = new THREE.Object3D(), c = new THREE.Color(); forest.add(m);
     var o = {
-      add: function (x, y, z, sx, sy, sz, ry, col) { if (n >= max) return; d.position.set(x, y, z); d.rotation.set(0, ry || 0, 0); d.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); d.updateMatrix(); m.setMatrixAt(n, d.matrix); c.set(col == null ? 0xffffff : col); m.setColorAt(n, c); n++; },
+      add: function (x, y, z, sx, sy, sz, ry, col) { if (n >= max) return -1; d.position.set(x, y, z); d.rotation.set(0, ry || 0, 0); d.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); d.updateMatrix(); m.setMatrixAt(n, d.matrix); mats[n] = d.matrix.clone(); c.set(col == null ? 0xffffff : col); m.setColorAt(n, c); var idx = n; n++; if (INST_REC) INST_REC.push([o, idx]); return idx; },
+      hide: function (i) { if (i < 0) return; var z = new THREE.Matrix4().makeScale(0, 0, 0); m.setMatrixAt(i, z); m.instanceMatrix.needsUpdate = true; },
+      show: function (i) { if (i < 0 || !mats[i]) return; m.setMatrixAt(i, mats[i]); m.instanceMatrix.needsUpdate = true; },
       done: function () { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     };
     INSTS.push(o); return o;
@@ -148,6 +150,11 @@
     iBirT.add(x, 0, z, .5 * s, 4.4 * s, .5 * s); circ(x, z, .45 * s);
     var c = [0x9ad05a, 0xb8d868][Math.floor(R() * 2)]; iOakC.add(x, 4.4 * s, z, 1.7 * s, 1.9 * s, 1.7 * s, R() * 6, c); iOakC.add(x + .5 * s, 3.5 * s, z, 1.2 * s, 1.2 * s, 1.2 * s, R() * 6, c);
   }
+  /* arbres recoltables : on memorise les instances de chaque arbre (voir la hache de l'inventaire) */
+  (function () {
+    function wrapT(fn, kind) { return function (x, z, s) { var rec = { x: x, z: z, s: s, kind: kind, parts: [], hp: null, cut: false }; INST_REC = rec.parts; try { fn(x, z, s); } finally { INST_REC = null; } TREES.push(rec); }; }
+    oak = wrapT(oak, "oak"); pine = wrapT(pine, "pine"); birch = wrapT(birch, "birch");
+  })();
   var N = 0, tries = 0;
   while (N < 300 && tries++ < 4000) {
     var x = rr(-95, 95), z = rr(-95, 95), r = R(); if (!free(x, z, 1.5)) continue;
@@ -161,7 +168,7 @@
   var FC = [0xff8ab0, 0xffd24a, 0xffffff, 0xb67aff, 0xff6a4a, 0x7ad0ff];
   tries = 0; var FN = 0; while (FN < 190 && tries++ < 3000) { var fx = rr(-90, 90), fz = rr(-90, 90); if (pathDist(fx, fz) < 2 || Math.hypot(fx - P.pond.x, fz - P.pond.z) < P.pond.r) continue; iStem.add(fx, 0, fz, 1, rr(.8, 1.3), 1, 0, 0xffffff); iFlow.add(fx, .45, fz, 1, 1, 1, 0, FC[Math.floor(R() * 6)]); FN++; }
   tries = 0; var MN = 0; while (MN < 60 && tries++ < 3000) { var mx = rr(-90, 90), mz = rr(-90, 90); if (pathDist(mx, mz) < 2.5 || Math.hypot(mx - P.pond.x, mz - P.pond.z) < P.pond.r) continue; var ms = rr(.8, 1.5); iMStem.add(mx, 0, mz, ms, ms, ms, 0); iMCap.add(mx, 0, mz, ms, ms, ms, 0, R() < .6 ? 0xd9362b : 0xe8a030); MN++; }
-  tries = 0; var RN = 0; while (RN < 55 && tries++ < 3000) { var kx = rr(-90, 90), kz = rr(-90, 90); if (!free(kx, kz, 0)) continue; var ks = rr(.7, 1.8); iRock.add(kx, 0, kz, ks, ks * rr(.6, 1), ks, R() * 6); circ(kx, kz, .8 * ks); RN++; }
+  tries = 0; var RN = 0; while (RN < 55 && tries++ < 3000) { var kx = rr(-90, 90), kz = rr(-90, 90); if (!free(kx, kz, 0)) continue; var ks = rr(.7, 1.8); ROCKS.push({ x: kx, z: kz, s: ks, i: iRock.add(kx, 0, kz, ks, ks * rr(.6, 1), ks, R() * 6), iRock: iRock, hp: null }); circ(kx, kz, .8 * ks); RN++; }
   // cercle de champignons
   for (var q = 0; q < 9; q++) { var qa = q / 9 * Math.PI * 2, qx = P.ring.x + Math.cos(qa) * 5.5, qz = P.ring.z + Math.sin(qa) * 5.5, qs = 1.5 + (q % 2) * .5; iMStem.add(qx, 0, qz, qs, qs, qs, 0); iMCap.add(qx, 0, qz, qs, qs, qs, 0, q % 3 ? 0xd9362b : 0xffffff); }
   // souches & troncs
@@ -1438,8 +1445,31 @@
   var near = null, cardOpen = false, zone = "forest";
   function setZone(z) { zone = z; try { if (window.YYQuest) { var qz = { port: "port", isle: "ile", forest: "forest" }[z]; if (qz) YYQuest.scene(qz); if (z === "hub" || z === "museum") YYQuest.flag("hub3d"); } } catch (e) {} try { document.getElementById("zlab").textContent = { forest: "LA FORÊT", art: "ARTICLELAND", hub: "LE HUB", port: "LE PORT DE GERTRUDE", isle: "L'ÎLE DES YOLEYOLE", museum: "LE MUSÉE SUPRÊME" }[z] || ""; } catch (e) {} applyTime(); }
   function nearest() { var arr = inCave ? CAVE_SPOTS : zone === "art" ? ART_SPOTS : zone === "hub" ? HUB_SPOTS : zone === "port" ? PORT_SPOTS : zone === "isle" ? ISLE_SPOTS : zone === "museum" ? MUS_SPOTS : SPOTS, best = null, bd = 1e9, p = camera.position; arr.forEach(function (s) { var d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; best = s; } }); return best; }
-  function houseBusy() { return !!(window.__yyHome && window.__yyHome.isOpen && window.__yyHome.isOpen()); }
-  function interact() { if (cutscene || houseBusy()) return; if (dlgOn) { if (dlgKeys[0]) dlgKeys[0].f(); return; } if (near) near.f(); }
+  function houseBusy() { return !!(window.__yyHome && window.__yyHome.isOpen && window.__yyHome.isOpen()) || !!(window.YYInv && YYInv.isOpen()); }
+  /* ---------- recolte : arbres (hache) et rochers (pioche), en mode destruction de l'environnement ---------- */
+  function harvest() {
+    if (!window.YYInv || !YYInv.destroyMode() || cutscene) return false;
+    var px = camera.position.x, pz = camera.position.z, fx = -Math.sin(yaw), fz = -Math.cos(yaw), best = null, bd = 99, i, o, d, dot, L;
+    function consider(o, kind, reach) { if (o.cut) return; d = Math.hypot(o.x - px, o.z - pz); if (d > reach || d >= bd) return; dot = d < .01 ? 1 : ((o.x - px) * fx + (o.z - pz) * fz) / d; if (dot < .35) return; bd = d; best = { o: o, kind: kind }; }
+    for (i = 0; i < TREES.length; i++) consider(TREES[i], "tree", 3.6 + TREES[i].s * .6);
+    for (i = 0; i < ROCKS.length; i++) consider(ROCKS[i], "rock", 3.2 + ROCKS[i].s * .5);
+    if (!best) { YYInv.toast("Rien à couper ou à miner devant toi. Approche-toi d'un arbre ou d'un rocher."); return true; }
+    var o2 = best.o, node;
+    if (best.kind === "tree") { if (!o2.node) o2.node = { hp: 5, max: 5, need: "axe", tier: 1, name: "un arbre", drops: [["bois", 2, 4, 1]] }; node = o2.node; }
+    else {
+      if (!o2.node) { var pt = YYInv.tier("pick"); o2.node = { hp: 4, max: 4, need: "pick", tier: 1, name: "un rocher", drops: [["pierre", 2, 4, 1], ["charbon", 1, 2, .35], ["sucre", 1, 2, .12], ["fer", 1, 1, pt >= 2 ? .22 : 0], ["or", 1, 1, pt >= 3 ? .1 : 0], ["diamant", 1, 1, pt >= 3 ? .05 : 0]] }; }
+      node = o2.node;
+    }
+    var r = YYInv.hitNode(node);
+    if (r && r.done) {
+      o2.cut = true;
+      if (best.kind === "tree") { o2.parts.forEach(function (p) { p[0].hide(p[1]); }); setTimeout(function () { o2.parts.forEach(function (p) { p[0].show(p[1]); }); o2.cut = false; o2.node = null; }, 180000); }
+      else { o2.iRock.hide(o2.i); setTimeout(function () { o2.iRock.show(o2.i); o2.cut = false; o2.node = null; }, 240000); }
+    }
+    return true;
+  }
+  addEventListener("mousedown", function (e) { if (e.button === 0 && document.pointerLockElement && window.YYInv && YYInv.destroyMode() && !houseBusy() && started && !dlgOn) harvest(); });
+  function interact() { if (cutscene || houseBusy()) return; if (dlgOn) { if (dlgKeys[0]) dlgKeys[0].f(); return; } if (window.YYInv && YYInv.destroyMode() && harvest()) return; if (near) near.f(); }
   $("prompt").onclick = interact; $("act").onclick = interact;
 
   /* ---------- grotte : transition ---------- */
@@ -1505,6 +1535,7 @@
   cv.addEventListener("pointermove", function (e) { if (e.pointerId !== dragId) return; yaw -= (e.clientX - dragX) * .005; pitch -= (e.clientY - dragY) * .005; pitch = Math.max(-1.3, Math.min(1.3, pitch)); dragX = e.clientX; dragY = e.clientY; });
   cv.addEventListener("pointerup", function (e) { if (e.pointerId === dragId) dragId = null; });
   addEventListener("keydown", function (e) {
+    if (window.YYInv && YYInv.isOpen()) { var kk0 = e.key.toLowerCase(); if (kk0 === "e" || kk0 === "escape") YYInv.close(); return; }
     if (houseBusy() || window.__yyJukeOpen || window.__yyQuestOpen) return;
     var k = e.key.toLowerCase(); keys[k] = true;
     if (!started) return;
@@ -1512,7 +1543,7 @@
     if (godMenu) { if (k === "escape") godClose(); return; }
     if (k === " " && !dlgOn && !cutscene && !godFly) jumpNow();
     if (dlgOn && /^[1-4]$/.test(k)) { var b = dlgKeys[+k - 1]; if (b) b.f(); return; }
-    if (k === "e" || (dlgOn && k === "enter")) interact();
+    if (k === "e") { if (dlgOn || near) interact(); else if (window.YYInv) YYInv.toggle(); } else if (dlgOn && k === "enter") interact(); else if (k === "f" && window.YYInv && YYInv.destroyMode()) harvest();
     if (k === "m") { soundOn = !soundOn; if (master) master.gain.value = soundOn ? .5 : 0; }
     if (k === "n" && !inCave) { night = !night; applyTime(); }
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) >= 0) e.preventDefault();

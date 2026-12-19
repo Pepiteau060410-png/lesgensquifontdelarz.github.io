@@ -46,5 +46,5 @@
   ["pointerdown", "keydown", "keyup", "touchstart", "wheel"].forEach(function (ev) { host.addEventListener(ev, function (e) { e.stopPropagation(); }); });
   host.style.display = "none"; (document.body || document.documentElement).appendChild(host);
   addEventListener("keydown", function (e) { if (e.key !== "p" && e.key !== "P") return; if (e.ctrlKey || e.metaKey || e.altKey) return; var t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : ""; if (tag === "input" || tag === "textarea" || (t && t.isContentEditable)) return; if (sh.activeElement && /textarea|input/i.test(sh.activeElement.tagName)) return; if (host.style.display === "none") host.style.display = ""; else { sh.getElementById("p").classList.remove("on"); host.style.display = "none"; } }, true);
-  window.__yySauvegarde = { dump: dump, toCode: toCode, apply: apply };
+  window.__yySauvegarde = { show: function () { host.style.display = ""; }, hide: function () { sh.getElementById("p").classList.remove("on"); host.style.display = "none"; }, dump: dump, toCode: toCode, apply: apply };
 })();

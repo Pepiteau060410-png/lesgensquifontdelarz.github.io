@@ -80,7 +80,7 @@
 
   [["chaise", .45], ["tabouret", .45], ["pouf", .4], ["banc", .45], ["fauteuil", .45], ["canape", .45], ["trone", .5], ["lit_simple", .5], ["lit_double", .5], ["hamac", .4]].forEach(function (s) { if (BY[s[0]]) BY[s[0]].seat = s[1]; });
   YYJ.ITEMS.forEach(function (x) { if (x.o.seat && BY[x.id]) BY[x.id].seat = x.o.seat; });
-  if (BY.jukebox) BY.jukebox.juke = 1;
+  if (BY.jukebox) BY.jukebox.juke = 1; if (BY.coffre) BY.coffre.chest = 1;
 
   /* ---------------- sauvegarde ---------------- */
   function loadH(raw, visit) {
@@ -142,7 +142,7 @@
       var w = coinR(); $("bal").textContent = nf(w.gc);
       $("tabs").innerHTML = ""; cats.forEach(function (c) { var b = document.createElement("button"); b.textContent = c[1]; if (c[0] === cat) b.className = "on"; b.onclick = function () { cat = c[0]; draw(); }; $("tabs").appendChild(b); });
       var g = $("grid"); g.innerHTML = ""; if (cat === "agrandir") { drawBuild(g, w); return; }
-      ITEMS.filter(function (x) { return x.cat === cat; }).forEach(function (x) {
+      ITEMS.filter(function (x) { return x.cat === cat && !x.trophy; }).forEach(function (x) {
         var c = document.createElement("div"); c.className = "card"; var own, act;
         if (x.decor) { own = !!H.decor[x.id]; var on = (x.decor === "floor" ? H.floor : H.wall) === x.key; c.innerHTML = "<div class='sw' style='background:" + x.col + "'></div><b>" + x.name + "</b><div class='p'>" + (x.price ? x.price + " GC" : "Gratuit") + "</div><small>" + (own ? (on ? "Appliqué" : "Possédé") : "") + "</small>"; act = document.createElement("button"); act.textContent = own ? (on ? "Appliqué" : "Appliquer") : "Acheter"; act.disabled = on; }
         else { var n = H.owned[x.id] || 0; c.innerHTML = "<div class='e'>" + x.em + "</div><b>" + x.name + "</b><div class='p'>" + x.price + " GC</div><small>Possédé : " + n + "</small>"; act = document.createElement("button"); act.textContent = "Acheter"; act.disabled = w.gc < x.price; }
@@ -516,9 +516,9 @@
       if (!fps || sitting) { inter = null; return; }
       var best = null, bd = 1.8, fx = -Math.sin(fyaw), fz = -Math.cos(fyaw);
       objs.forEach(function (o) {
-        var d = o.userData.def, p = o.userData.p; if (!(d.seat || d.door || d.juke)) return; if (Math.abs((p.l | 0) * F2 - gy) > 1.6) return;
+        var d = o.userData.def, p = o.userData.p; if (!(d.seat || d.door || d.juke || d.chest)) return; if (Math.abs((p.l | 0) * F2 - gy) > 1.6) return;
         var dx = p.x - pos.x, dz = p.z - pos.z, dist = Math.hypot(dx, dz) - (d.w > 1.5 ? .6 : 0); if (dist > bd) return; if (dist > .6 && (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) < .25) return;
-        bd = dist; best = { k: d.door ? "door" : d.juke ? "juke" : "seat", o: o };
+        bd = dist; best = { k: d.door ? "door" : d.juke ? "juke" : d.chest ? "chest" : "seat", o: o };
       });
       var dxd = -2.5 - pos.x, dzd = R - pos.z; if (Math.abs(gy) < 1 && Math.hypot(dxd, dzd) < 1.8 && Math.hypot(dxd, dzd) < bd) best = { k: "front" };
       var ld = shell.ladder; if (ld && !climb) { if (gy < 1 && Math.hypot(pos.x - ld.bx, pos.z - ld.bz) < 1.3) best = { k: "ladder", up: true }; else if (gy > F2 - .7 && Math.hypot(pos.x - ld.tx, pos.z - ld.tz) < 1.3) best = { k: "ladder", up: false }; }
@@ -526,13 +526,13 @@
     }
     function doAct() {
       if (!fps) return; if (sitting) { standUp(); return; } if (!inter) return;
-      if (inter.k === "juke") { if (window.YYJukebox) YYJukebox.open(); else msg("Jukebox indisponible."); } else if (inter.k === "seat") sitOn(inter.o); else if (inter.k === "door") { var g = inter.o.userData.inner; g.userData.open = !g.userData.open; } else if (inter.k === "front") shell.door.toggle(); else if (inter.k === "ladder") { var ld = shell.ladder; climb = { t: 0, from: gy, to: inter.up ? F2 : 0, x0: pos.x, z0: pos.z, x1: inter.up ? ld.bx : ld.tx, z1: inter.up ? ld.bz : ld.tz, xe: inter.up ? ld.tx : ld.bx, ze: inter.up ? ld.tz : ld.bz, yaw: Math.atan2(ld.iw[0], ld.iw[1]) }; }
+      if (inter.k === "chest") { if (window.YYInv) YYInv.openChest(); else msg("Coffre indisponible."); } else if (inter.k === "juke") { if (window.YYJukebox) YYJukebox.open(); else msg("Jukebox indisponible."); } else if (inter.k === "seat") sitOn(inter.o); else if (inter.k === "door") { var g = inter.o.userData.inner; g.userData.open = !g.userData.open; } else if (inter.k === "front") shell.door.toggle(); else if (inter.k === "ladder") { var ld = shell.ladder; climb = { t: 0, from: gy, to: inter.up ? F2 : 0, x0: pos.x, z0: pos.z, x1: inter.up ? ld.bx : ld.tx, z1: inter.up ? ld.bz : ld.tz, xe: inter.up ? ld.tx : ld.bx, ze: inter.up ? ld.tz : ld.bz, yaw: Math.atan2(ld.iw[0], ld.iw[1]) }; }
     }
     $("pr").onclick = doAct;
     function actLabel() {
       if (sitting) return "Se lever  [F]"; if (!inter) return "";
       if (inter.k === "ladder") return (inter.up ? "Monter à l'échelle" : "Descendre l'échelle") + "  [F]";
-      if (inter.k === "seat") return "S'asseoir  [F]"; if (inter.k === "juke") return "Jukebox : choisir la musique  [F]";
+      if (inter.k === "chest") return "Ouvrir le coffre : ranger l'inventaire  [F]"; if (inter.k === "seat") return "S'asseoir  [F]"; if (inter.k === "juke") return "Jukebox : choisir la musique  [F]";
       var op = inter.k === "front" ? shell.door.open : inter.o.userData.inner.userData.open; return (op ? "Fermer la porte" : "Ouvrir la porte") + "  [F]";
     }
     function forceCycle() { var cur = YYJ.dayInfo().f; var nx = window.__yyForce === 0 ? 1 : window.__yyForce === 1 ? null : 0; window.__yyForce = nx; YYJ.force(nx); msg(nx === 0 ? "Nuit" : nx === 1 ? "Jour" : "Heure réelle (nuit de 19 h à 8 h)"); }
@@ -551,10 +551,13 @@
       shell.update(t, dt, camera.position); shell.updateDoor(); var nf = shell.night == null ? 0 : shell.night, cands = [];
       objs.forEach(function (o) {
         var d = o.userData.def, a = o.userData.inner.userData.anim; if (a && o.visible) a(t);
-        if (d.lamp && o.visible) { var v = new T.Vector3(); o.getWorldPosition(v); cands.push([Math.hypot(v.x - camera.position.x, v.z - camera.position.z), o, v]); }
+        if (d.lamp && o.visible) { var v = new T.Vector3(); o.getWorldPosition(v); var rx = fps ? camera.position.x : tgt.x, rz = fps ? camera.position.z : tgt.z; if (fps && Math.abs(v.y - gy) > 1.8) return; cands.push([Math.hypot(v.x - rx, v.z - rz), o, v]); }
       });
       cands.sort(function (p1, p2) { return p1[0] - p2[0]; });
-      for (var li = 0; li < pls.length; li++) { var cd = cands[li], l = pls[li]; if (!cd) { l.intensity = 0; continue; } var dd = cd[1].userData.def; l.position.set(cd[2].x, cd[2].y + dd.lamp[3], cd[2].z); l.color.set(dd.lamp[0]); l.intensity = dd.lamp[1] * (.45 + nf * 1.9) * (1 + Math.sin(t * 9 + li) * .04); l.distance = dd.lamp[2] * (1 + nf * .4); }
+      var top4 = cands.slice(0, pls.length), usedL = {}, kL = Math.min(1, dt * 7);
+      pls.forEach(function (l) { var ix = -1; for (var q = 0; q < top4.length; q++) if (top4[q][1] === l.userData.o) ix = q; if (ix >= 0) { usedL[ix] = 1; l.userData.c = top4[ix]; } else l.userData.c = null; });
+      pls.forEach(function (l) { if (l.userData.c) return; for (var q = 0; q < top4.length; q++) if (!usedL[q]) { usedL[q] = 1; l.userData.c = top4[q]; l.userData.o = top4[q][1]; l.intensity = 0; return; } l.userData.o = null; });
+      pls.forEach(function (l, li) { var cd = l.userData.c; if (!cd) { l.intensity += (0 - l.intensity) * kL; return; } var dd = cd[1].userData.def; l.position.set(cd[2].x, cd[2].y + dd.lamp[3], cd[2].z); l.color.set(dd.lamp[0]); l.intensity += (dd.lamp[1] * (.45 + nf * 1.9) * (1 + Math.sin(t * 9 + li) * .04) - l.intensity) * kL; l.distance = dd.lamp[2] * (1 + nf * .4); });
       if (sel) box3.setFromObject(sel);
       if (VIS) {
         var nw = performance.now();
@@ -577,7 +580,7 @@
 
   var visitProxy = { setPeer: function (id, i) { if (visitCtl) visitCtl.setPeer(id, i); }, removePeer: function (id) { if (visitCtl) visitCtl.removePeer(id); }, close: function () { closeHome(); }, isOpen: function () { return !!homeHost; } };
   window.__yyHome = {
-    open: function () { openHome(); }, close: closeHome, openShop: function (k) { openShop(k); }, get: loadH,
+    open: function () { openHome(); }, close: closeHome, grant: function (id, n) { var H = loadH(); if (!BY[id]) return false; H.owned[id] = Math.max(H.owned[id] || 0, n || 1); saveH(H); return true; }, openShop: function (k) { openShop(k); }, get: loadH,
     openVisit: function (data, opts) { openHome(data || {}, opts || {}); return visitProxy; }, isOpen: function () { return !!homeHost; },
     compact: function () { var h = loadH(); return { floor: h.floor, wall: h.wall, ext: h.ext, floor2: h.floor2, stair: h.stair, placed: h.placed.map(function (p) { return { id: p.id, x: p.x, z: p.z, r: p.r, l: p.l || 0 }; }) }; }
   };

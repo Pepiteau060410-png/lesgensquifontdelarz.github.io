@@ -27,18 +27,18 @@
   function oak(seed, pal) {
     var o = R(24, 70, 16, 3, "rgba(0,0,0,.18)") + B(27, 36, 10, 36, "#7a4e2a") + B(24, 68, 5, 4, "#7a4e2a") + B(35, 68, 5, 4, "#7a4e2a") + R(30, 40, 1, 12, "#5a3a22") + R(34, 46, 1, 14, "#5a3a22") + R(29, 60, 2, 1, "#9a6a3a") + R(31, 62, 1, 6, "#5a3a22");
     o += R(30, 52, 5, 7, O) + R(31, 53, 3, 5, "#120a05") + B(20, 30, 8, 3, "#7a4e2a") + B(36, 28, 9, 3, "#7a4e2a");
-    return svg("0 0 64 74", o + canopy([[32, 24, 17], [17, 32, 11], [47, 32, 11], [24, 12, 10], [41, 12, 10], [32, 38, 8]], pal, seed));
+    return svg("0 0 64 74", o + canopy([[32, 24, 17], [17, 32, 11], [47, 32, 11], [24, 12, 10], [41, 12, 10], [32, 38, 8]], pal, seed), "fo-treesvg");
   }
   function pine(seed) {
     var tiers = [[2, 16, 10], [14, 18, 13], [28, 20, 16], [42, 22, 19]], o = R(14, 76, 20, 3, "rgba(0,0,0,.18)") + B(21, 60, 6, 18, "#7a4e2a") + R(23, 62, 1, 12, "#5a3a22"), t, r, hw;
     tiers.forEach(function (T) { for (r = 0; r < T[1]; r++) { hw = Math.round(T[2] * (r + 1) / T[1]); o += R(24 - hw - 1, T[0] + r, hw * 2 + 2, 1, O); } });
     tiers.forEach(function (T) { for (r = 0; r < T[1]; r++) { hw = Math.round(T[2] * (r + 1) / T[1]); o += R(24 - hw, T[0] + r, hw * 2, 1, "#2f8a4a") + R(24 + Math.round(hw * .3), T[0] + r, Math.round(hw * .7), 1, "#226a38") + R(24 - hw, T[0] + r, Math.min(2, hw), 1, "#4fb060"); } });
-    return svg("0 0 48 80", o);
+    return svg("0 0 48 80", o, "fo-treesvg");
   }
   function birch(seed) {
     var g = rng(seed), o = R(14, 72, 12, 3, "rgba(0,0,0,.18)") + B(17, 28, 6, 46, "#efeadb") + R(17, 28, 1, 46, "#d8d2be"), y;
     for (y = 34; y < 72; y += 6) o += R(17 + Math.floor(g() * 2), y, 3, 1, O) + R(20, y + 3, 2, 1, "#8a8678");
-    return svg("0 0 40 76", o + B(11, 40, 7, 2, "#efeadb") + canopy([[20, 18, 12], [10, 24, 8], [30, 24, 8], [20, 8, 7]], { base: "#8fd25a", dark: "#5aa83e", light: "#c4f08a" }, seed));
+    return svg("0 0 40 76", o + B(11, 40, 7, 2, "#efeadb") + canopy([[20, 18, 12], [10, 24, 8], [30, 24, 8], [20, 8, 7]], { base: "#8fd25a", dark: "#5aa83e", light: "#c4f08a" }, seed), "fo-treesvg");
   }
   function bush(seed) { return svg("0 0 30 18", canopy([[9, 11, 6], [21, 11, 6], [15, 8, 6]], PALS[seed % 3], seed)); }
   function tuft(seed) { var g = rng(seed), o = "", x; for (x = 1; x < 13; x += 3) { var h = 3 + Math.floor(g() * 4); o += R(x, 8 - h, 1, h, O) + R(x + 1, 8 - h + 1, 1, h - 1, g() < .5 ? "#4fae3f" : "#82d65a"); } return svg("0 0 14 8", o); }
@@ -246,6 +246,7 @@
     '.fo-ground{position:absolute;left:0;bottom:0;pointer-events:none;image-rendering:pixelated}.fo-ground svg,.fo-it svg{width:100%;height:auto;display:block;shape-rendering:crispEdges;overflow:visible}' +
     '.fo-it{position:absolute;image-rendering:pixelated}.fo-it.fo-click{cursor:pointer}' +
     '.fo-it.fo-click:hover svg{filter:brightness(1.1)}' +
+    '.fo-destroy .fo-chop{cursor:crosshair}.fo-destroy .fo-chop:hover .fo-treesvg{filter:drop-shadow(0 0 3px #ff5a3a) brightness(1.12)}.fo-chop.fo-hit .fo-treesvg{animation:fo-chop .25s steps(3) 1}@keyframes fo-chop{25%{transform:translateX(-3px) rotate(-1.2deg)}75%{transform:translateX(3px) rotate(1.2deg)}}' +
     '.fo-front{position:absolute;left:0;bottom:0;top:0;z-index:2;pointer-events:none;will-change:transform}' +
     '.fo-fg{position:absolute;left:0;right:0;image-rendering:pixelated;background-repeat:repeat-x;background-size:auto 100%}' +
     '.fo-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}' +
@@ -369,9 +370,22 @@
     var d = document.createElement("div"), u = W.u; d.className = "fo-it" + (cls ? " " + cls : "") + (say ? " fo-click" : "");
     d.style.left = (xu * u + (W.off || 0)) + "px"; d.style.bottom = (yu * u) + "px"; d.style.width = (wu * u) + "px"; d.style.zIndex = String(200 - Math.round(yu));
     d.innerHTML = html; el.foWorld.appendChild(d);
+    if (html.indexOf("fo-treesvg") >= 0) chopify(d);
     if (say) d.addEventListener("click", function (e) { if (noClick) return; e.stopPropagation(); saySmall(d, say); });
     return d;
   }
+  /* arbres a couper (hache + mode destruction de l'environnement, voir inventaire) */
+  function chopify(d) {
+    d.classList.add("fo-chop"); var node = null; try { if (el.fo) el.fo.classList.toggle("fo-destroy", !!(window.YYInv && YYInv.destroyMode())); } catch (e) {}
+    d.addEventListener("click", function (e) {
+      if (!window.YYInv || !YYInv.destroyMode() || noClick) return; e.stopPropagation(); e.preventDefault();
+      if (d.__stump) { YYInv.toast("Cet arbre repousse… patience."); return; }
+      if (!node) node = { hp: 5, max: 5, need: "axe", tier: 1, name: "un arbre", drops: [["bois", 2, 4, 1]] };
+      var r = YYInv.hitNode(node); d.classList.remove("fo-hit"); void d.offsetWidth; d.classList.add("fo-hit");
+      if (r && r.done) { d.__stump = true; d.style.opacity = ".2"; setTimeout(function () { d.__stump = false; d.style.opacity = ""; node = null; }, 90000); }
+    }, true);
+  }
+  window.addEventListener("yyinv", function (e) { if (el.fo) el.fo.classList.toggle("fo-destroy", !!(window.YYInv && YYInv.destroyMode())); });
   function saySmall(node, list, hostEl) {
     hostEl = hostEl || el.fo;
     var old = hostEl.querySelector(".fo-say"); if (old) old.remove();
@@ -555,6 +569,8 @@
     if (toastBusy) return;
     var cat = window.__poeToastCatastrophe;
     if (cat && cat.active) { tone(110, 200, "square", .04); caveSay("Le grille-pain est vide. Tout le monde est deja dehors."); return; }
+    var eaten = false; try { eaten = localStorage.getItem("yy_aracnus_eaten_v1") === "1"; } catch (e) {}
+    if (eaten && window.__poeToasterFight) { tone(147, 500, "sawtooth", .05); window.__poeToasterFight(); return; }   /* les aracnus ont ete manges : on peut affronter le Poe Toaster pour les liberer */
     toastTries++; el.foToaster.classList.remove("shake"); void el.foToaster.offsetWidth; el.foToaster.classList.add("shake");
     var boom = cat && (Math.random() < .3 || toastTries >= 6);          /* une chance sur trois environ, et a coup sur au 6e clic */
     if (!boom) { tone(95, 380, "sawtooth", .05); tone(190, 300, "square", .02); caveSay(TOAST_FAIL[Math.floor(Math.random() * TOAST_FAIL.length)]); return; }
