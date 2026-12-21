@@ -52,3 +52,5 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Cour
 
 canvas{touch-action:none}
 :root{color-scheme:only light}
+.yy-back:hover{background:#fffaf0!important}
+.yy-back:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111!important}

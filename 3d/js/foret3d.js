@@ -15,7 +15,7 @@
   /* ---------- rendu PS1 ---------- */
   var cv = $("c"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: "low-power" });
   renderer.setPixelRatio(1);
-  var LOWH = 240, RW = 320, RH = 240, U = { res: { value: new THREE.Vector2(160, 120) } };
+  var LOWH = innerWidth < 760 ? 320 : 440, RW = 320, RH = 240, U = { res: { value: new THREE.Vector2(160, 120) } };
   var scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0xbfe8ff, .018);
   var camera = new THREE.PerspectiveCamera(70, 16 / 9, .25, 260); camera.rotation.order = "YXZ";
   function resize() { var w = innerWidth, h = innerHeight; RH = LOWH; RW = Math.max(160, Math.round(LOWH * w / h)); renderer.setSize(RW, RH, false); camera.aspect = w / h; camera.updateProjectionMatrix(); U.res.value.set(RW / 2, RH / 2); }
@@ -28,7 +28,7 @@
   /* ---------- textures ---------- */
   function mkTex(size, draw) {
     var c = document.createElement("canvas"); c.width = c.height = size; var g = c.getContext("2d"); draw(g, size);
-    var t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    var t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   }
   function spk(g, s, n, a, b) { for (var i = 0; i < n; i++) { g.fillStyle = R() < .5 ? a : b; g.fillRect(Math.floor(R() * s), Math.floor(R() * s), 1 + (R() < .3 ? 1 : 0), 1 + (R() < .2 ? 1 : 0)); } }
   var TEX = {
@@ -62,7 +62,7 @@
   }
 
   /* ---------- eclairage ---------- */
-  var ambient = new THREE.AmbientLight(0xffffff, .8); scene.add(ambient);
+  var ambient = new THREE.AmbientLight(0xffffff, .66); scene.add(ambient);
   var sun = new THREE.DirectionalLight(0xfff0c0, .75); sun.position.set(40, 80, 30); scene.add(sun);
   var forest = new THREE.Group(); scene.add(forest);
   var skyObjs = new THREE.Group(); scene.add(skyObjs);
@@ -73,9 +73,9 @@
   function box(x, z, hw, hd) { boxes.push({ x: x, z: z, hw: hw, hd: hd }); }
   var INSTS = [], INST_REC = null, TREES = [], ROCKS = [];
   function inst(geo, material, max) {
-    var m = new THREE.InstancedMesh(geo, material, max); var n = 0, mats = []; m.frustumCulled = false; var d = new THREE.Object3D(), c = new THREE.Color(); forest.add(m);
+    var m = new THREE.InstancedMesh(geo, material, max); var n = 0, mats = []; m.frustumCulled = false; var d = new THREE.Object3D(), c = new THREE.Color(); d.rotation.order = "YXZ"; forest.add(m);
     var o = {
-      add: function (x, y, z, sx, sy, sz, ry, col) { if (n >= max) return -1; d.position.set(x, y, z); d.rotation.set(0, ry || 0, 0); d.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); d.updateMatrix(); m.setMatrixAt(n, d.matrix); mats[n] = d.matrix.clone(); c.set(col == null ? 0xffffff : col); m.setColorAt(n, c); var idx = n; n++; if (INST_REC) INST_REC.push([o, idx]); return idx; },
+      add: function (x, y, z, sx, sy, sz, ry, col, rx, rz) { if (n >= max) return -1; d.position.set(x, y, z); d.rotation.set(rx || 0, ry || 0, rz || 0); d.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); d.updateMatrix(); m.setMatrixAt(n, d.matrix); mats[n] = d.matrix.clone(); c.set(col == null ? 0xffffff : col); m.setColorAt(n, c); var idx = n; n++; if (INST_REC) INST_REC.push([o, idx]); return idx; },
       hide: function (i) { if (i < 0) return; var z = new THREE.Matrix4().makeScale(0, 0, 0); m.setMatrixAt(i, z); m.instanceMatrix.needsUpdate = true; },
       show: function (i) { if (i < 0 || !mats[i]) return; m.setMatrixAt(i, mats[i]); m.instanceMatrix.needsUpdate = true; },
       done: function () { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -120,12 +120,15 @@
 
   /* ---------- vegetation instanciee ---------- */
   var GREENS = [0x4fae3f, 0x5cbb48, 0x3f9a3a, 0x68c04a], AUT = [0xe0883a, 0xd9a03a];
+  var TG = window.YYTrees ? YYTrees.geos(THREE, { low: true }) : null;
   var trunkG = trans(new THREE.CylinderGeometry(.28, .45, 1, 6), 0, .5, 0);
-  var iTrunk = inst(trunkG, mat("bark", 1, 2), 320);
-  var iOakC = inst(new THREE.IcosahedronGeometry(1, 0), flat(0xffffff), 900);
-  var iPineC = inst(trans(new THREE.ConeGeometry(1, 1, 6), 0, .5, 0), flat(0xffffff), 760);
-  var iPineT = inst(trunkG, flat(0x5a3a22), 220);
-  var iBirT = inst(trunkG, flat(0xe8e4dc), 160);
+  var barkM = mat("bark", 1, 2); if (TG) barkM.vertexColors = true;
+  var iTrunk = inst(TG ? TG.trunk : trunkG, barkM, 760);
+  var iBranch = inst(TG ? TG.branch : trunkG, flat(0xffffff), 3200);
+  var iOakC = inst(TG ? TG.clump : new THREE.IcosahedronGeometry(1, 0), TG ? flat(0xffffff, { vertexColors: true }) : flat(0xffffff), 7200);
+  var iPineC = inst(TG ? TG.tier : trans(new THREE.ConeGeometry(1, 1, 6), 0, .5, 0), TG ? flat(0xffffff, { vertexColors: true }) : flat(0xffffff), 5200);
+  var iPineT = iTrunk;
+  var iBirT = inst(TG ? TG.birch : trunkG, TG ? flat(0xffffff, { vertexColors: true }) : flat(0xe8e4dc), 260);
   var iBush = inst(new THREE.IcosahedronGeometry(1, 0), flat(0xffffff), 260);
   var iTuft = inst(trans(new THREE.ConeGeometry(.16, .8, 3), 0, .4, 0), flat(0xffffff), 1800);
   var iFlow = inst(new THREE.IcosahedronGeometry(.13, 0), glow(0xffffff), 360);
@@ -134,22 +137,16 @@
   var iMCap = inst(trans(new THREE.SphereGeometry(.55, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, .45, 0), flat(0xffffff), 200);
   var iRock = inst(trans(new THREE.DodecahedronGeometry(.8, 0), 0, .3, 0), mat("rock", 1, 1), 90);
 
-  function oak(x, z, s) {
-    var th = 3.2 * s; iTrunk.add(x, 0, z, s, th, s, R() * 6); circ(x, z, .7 * s);
-    var col = R() < .12 ? AUT[Math.floor(R() * 2)] : GREENS[Math.floor(R() * 4)];
-    iOakC.add(x, th + 1.2 * s, z, 2.9 * s, 2.3 * s, 2.9 * s, R() * 6, col);
-    iOakC.add(x + rr(-1.4, 1.4) * s, th + .4 * s, z + rr(-1.4, 1.4) * s, 2 * s, 1.6 * s, 2 * s, R() * 6, col);
-    iOakC.add(x + rr(-1, 1) * s, th + 2.4 * s, z + rr(-1, 1) * s, 1.8 * s, 1.5 * s, 1.8 * s, R() * 6, col);
+  var PARTS = { trunk: iTrunk, branch: iBranch, clump: iOakC, tier: iPineC, birch: iBirT };
+  function plantTree(kind, x, z, s, rad) {
+    if (TG) { YYTrees.plan(kind, s, R).forEach(function (p) { PARTS[p.k].add(x + p.x, p.y, z + p.z, p.sx, p.sy, p.sz, p.ry, p.col, p.rx, p.rz); }); circ(x, z, rad * s); return; }
+    if (kind === "oak") { var th = 3.2 * s; iTrunk.add(x, 0, z, s, th, s, R() * 6); circ(x, z, .7 * s); var col = R() < .12 ? AUT[Math.floor(R() * 2)] : GREENS[Math.floor(R() * 4)]; iOakC.add(x, th + 1.2 * s, z, 2.9 * s, 2.3 * s, 2.9 * s, R() * 6, col); iOakC.add(x + rr(-1.4, 1.4) * s, th + .4 * s, z + rr(-1.4, 1.4) * s, 2 * s, 1.6 * s, 2 * s, R() * 6, col); }
+    else if (kind === "pine") { iPineT.add(x, 0, z, .7 * s, 2 * s, .7 * s); circ(x, z, .6 * s); var c = [0x2f7a30, 0x256a2e, 0x348a38][Math.floor(R() * 3)]; iPineC.add(x, 1.4 * s, z, 2.6 * s, 3.2 * s, 2.6 * s, R() * 6, c); iPineC.add(x, 3.4 * s, z, 2 * s, 2.8 * s, 2 * s, R() * 6, c); }
+    else { iBirT.add(x, 0, z, .5 * s, 4.4 * s, .5 * s); circ(x, z, .45 * s); iOakC.add(x, 4.4 * s, z, 1.7 * s, 1.9 * s, 1.7 * s, R() * 6, 0x9ad05a); }
   }
-  function pine(x, z, s) {
-    iPineT.add(x, 0, z, .7 * s, 2 * s, .7 * s); circ(x, z, .6 * s);
-    var c = [0x2f7a30, 0x256a2e, 0x348a38][Math.floor(R() * 3)];
-    iPineC.add(x, 1.4 * s, z, 2.6 * s, 3.2 * s, 2.6 * s, R() * 6, c); iPineC.add(x, 3.4 * s, z, 2 * s, 2.8 * s, 2 * s, R() * 6, c); iPineC.add(x, 5.3 * s, z, 1.3 * s, 2.4 * s, 1.3 * s, R() * 6, c);
-  }
-  function birch(x, z, s) {
-    iBirT.add(x, 0, z, .5 * s, 4.4 * s, .5 * s); circ(x, z, .45 * s);
-    var c = [0x9ad05a, 0xb8d868][Math.floor(R() * 2)]; iOakC.add(x, 4.4 * s, z, 1.7 * s, 1.9 * s, 1.7 * s, R() * 6, c); iOakC.add(x + .5 * s, 3.5 * s, z, 1.2 * s, 1.2 * s, 1.2 * s, R() * 6, c);
-  }
+  function oak(x, z, s) { plantTree("oak", x, z, s, .7); }
+  function pine(x, z, s) { plantTree("pine", x, z, s, .6); }
+  function birch(x, z, s) { plantTree("birch", x, z, s, .45); }
   /* arbres recoltables : on memorise les instances de chaque arbre (voir la hache de l'inventaire) */
   (function () {
     function wrapT(fn, kind) { return function (x, z, s) { var rec = { x: x, z: z, s: s, kind: kind, parts: [], hp: null, cut: false }; INST_REC = rec.parts; try { fn(x, z, s); } finally { INST_REC = null; } TREES.push(rec); }; }
@@ -295,7 +292,7 @@
   var moonM = new THREE.Mesh(new THREE.SphereGeometry(9, 10, 8), new THREE.MeshBasicMaterial({ color: 0xeee6c8, fog: false })); moonM.position.set(-90, 120, -150); skyObjs.add(moonM);
   var starsG = new THREE.BufferGeometry(), sp = []; for (var st = 0; st < 400; st++) { var sa = R() * 6.28, se = .12 + R() * 1.3; sp.push(Math.cos(sa) * Math.cos(se) * 230, Math.sin(se) * 230, Math.sin(sa) * Math.cos(se) * 230); }
   starsG.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); var stars = new THREE.Points(starsG, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false })); skyObjs.add(stars);
-  var clouds = []; for (var c = 0; c < 9; c++) {
+  var clouds = []; for (var c = 0; c < 0; c++) {
     var cg = new THREE.Group(), cm = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
     for (var k = 0; k < 4; k++) { var cb = new THREE.Mesh(new THREE.BoxGeometry(rr(14, 24), rr(4, 7), rr(8, 12)), cm); cb.position.set(k * 10 - 15, rr(-1, 1), rr(-3, 3)); cg.add(cb); }
     cg.position.set(rr(-200, 200), rr(60, 85), rr(-200, 40)); skyObjs.add(cg); clouds.push({ g: cg, v: rr(.8, 2), m: cm });
@@ -307,7 +304,7 @@
   function applyTime() {
     var fogC = night ? 0x0d1326 : 0xbfe8ff;
     scene.background = new THREE.Color(night ? 0x0a1022 : 0x8fd0ff); scene.fog.color.setHex(night ? 0x0a1022 : 0xbfe8ff); scene.fog.density = night ? .03 : .016;
-    ambient.color.setHex(night ? 0x4a5a9a : 0xffffff); ambient.intensity = night ? .75 : .85; sun.color.setHex(night ? 0x8fa0d8 : 0xfff0c0); sun.intensity = night ? .55 : .75;
+    ambient.color.setHex(night ? 0x4a5a9a : 0xffffff); ambient.intensity = night ? .66 : .66; sun.color.setHex(night ? 0x8fa0d8 : 0xffe9b8); sun.intensity = night ? .5 : .66;
     sunM.visible = !night; moonM.visible = night; stars.visible = night; flyP.visible = night || /lucioles=1/.test(location.search);
     clouds.forEach(function (c) { c.m.color.setHex(night ? 0x2a3050 : 0xffffff); });
     hutG.userData.win.material.color.setHex(night ? 0xffd070 : 0xc8a050);
@@ -1600,6 +1597,7 @@
   var last = performance.now(), walkT = 0, stepT = 0, clock = 0;
   INSTS.forEach(function (o) { o.done(); });
   applyTime();
+  try { if (window.__yyLumInit) __yyLumInit({ THREE: THREE, scene: scene, camera: camera, renderer: renderer, cv: cv, sun: sun, ambient: ambient, sunM: sunM, moonM: moonM, skyObjs: skyObjs, applyTime: applyTime, getNight: function () { return night; }, zone: function () { return zone; }, inCave: function () { return inCave; }, coarse: coarse }); } catch (e) { try { console.error("lum init", e); } catch (x) {} }
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
@@ -1651,7 +1649,9 @@
     if (inCave) { caveLight.intensity = 1.3 + Math.sin(clock * 11) * .15 + (Math.random() - .5) * .25; bat.position.set(Math.cos(clock * 1.3) * 8, 4.5 + Math.sin(clock * 3) * .6, CZ - 4 + Math.sin(clock * 1.3) * 7 + 0); bat.rotation.y = -clock * 1.3; shakeT = Math.max(0, shakeT - dt); toaster.position.x = Math.sin(clock * 60) * .05 * (shakeT > 0 ? 1 : 0); toaster.children[4].rotation.z = Math.sin(clock * 1.2) * .06; }
     P.eyes.visible = (Math.sin(clock * .7) > -.9);
     portAnim(dt); isleAnim(dt);
+    if (window.__yyLumFrame) { try { __yyLumFrame(dt); } catch (e) { window.__yyLumFrame = null; try { console.error("lum", e); } catch (x) {} } }
     renderer.render(scene, camera);
+    if (window.__yyLumPost) { try { __yyLumPost(); } catch (e) { window.__yyLumPost = null; } }
   }
   requestAnimationFrame(frame);
   window.__yy3d = { go: function (z) { setZone(z); camera.position.set(0, 1.7, z === "art" ? ZA + 28 : z === "hub" ? ZH + 25 : z === "museum" ? ZM + 15 : z === "port" ? ZP + PSTART.z : z === "isle" ? ZI + ISTART.z : 30); }, train: rideTrain, scene: scene, camera: camera, setYaw: function (y, p) { yaw = y; pitch = p || 0; }, tp: function (x, z) { camera.position.x = x; camera.position.z = z; }, night: function (n) { night = n; applyTime(); }, start: function () { $("start").click(); }, enterCave: enterCave, ride: startRide };

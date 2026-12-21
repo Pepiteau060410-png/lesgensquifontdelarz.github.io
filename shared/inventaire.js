@@ -1,7 +1,7 @@
 /* =====================================================================
    INVENTAIRE (16 cases, piles de 32), OUTILS, MODE DESTRUCTION, MAGASIN D'OUTILS DU GRAND MARCHE
    - Touche E (site principal ; dans les mondes 3D / multijoueur : E ouvre l'inventaire s'il n'y a rien a utiliser a proximite)
-   - Telephone : 4 appuis sur l'ecran en moins de 2 secondes
+   - Telephone : 5 appuis sur l'ecran en moins de 0,75 seconde
    - Le « mode destruction de l'environnement » (bouton dans l'inventaire) permet de couper des arbres et de miner
    API : YYInv.toggle() .open() .close() .add(id,n) .remove(id,n) .count(id) .tier("axe"|"pick") .destroyMode() .hitNode(noeud) .toast(txt)
    Sauvegarde : localStorage["yyInv"]
@@ -15,6 +15,8 @@
     bois: { n: "Bois", sell: 1 }, pierre: { n: "Pierre", sell: 1 }, charbon: { n: "Charbon", sell: 2 }, sucre: { n: "Sucre (cristaux)", sell: 2 },
     fer: { n: "Minerai de fer", sell: 4 }, or: { n: "Minerai d'or", sell: 8 }, diamant: { n: "Diamant", sell: 20 }, yoleyolite: { n: "Yoleyolite", sell: 40 }
   };
+  var CROPS = { carotte: ["Carotte", 3, "#ff8a1e", 2], ble: ["Blé", 3, "#e8c040", 3], tomate: ["Tomate", 5, "#d9362b", 5], fraise: ["Fraise", 7, "#ff4a6a", 8], citrouille: ["Citrouille", 18, "#f08a20", 14], baie_yole: ["Baie yoleyole", 45, "#7a3aa8", 40] };
+  Object.keys(CROPS).forEach(function (k) { var c = CROPS[k]; RES["recolte_" + k] = { n: c[0], sell: c[1], crop: k, col: c[2] }; RES["graine_" + k] = { n: "Graines de " + c[0].toLowerCase(), sell: 1, seed: k, col: c[2], buy: c[3] }; });
   var TIERN = ["", "en bois", "en pierre", "en fer", "en diamant", "en yoleyolite"], AXE_PRICE = [0, 6, 14, 30, 90], PICK_PRICE = [0, 6, 14, 32, 100, 260], POWER = [0, 1, 2, 3, 4, 6];
   var TOOLS = {};
   for (var t = 1; t <= 4; t++) TOOLS["hache" + t] = { n: "Hache " + TIERN[t], kind: "axe", tier: t, price: AXE_PRICE[t] };
@@ -37,6 +39,14 @@
     else if (id === "diamant") rock("#8a8a94", "#5a5a64", [[5, 5, "#6af0ff"], [9, 6, "#b8fbff"], [6, 9, "#3ac8e0"], [10, 9, "#6af0ff"]], 2);
     else if (id === "yoleyolite") { rock("#5a4a6a", "#3a2a4a", [[5, 5, "#ff6ac8"], [9, 6, "#7affea"], [6, 9, "#7affea"], [10, 9, "#ff6ac8"]], 2); R(7, 7, 2, 2, "#fff"); }
     else if (id === "sucre") { R(3, 7, 5, 5, "#fff"); R(3, 7, 5, 1, "#ffc8e0"); R(8, 5, 5, 5, "#ffe0ee"); R(8, 5, 5, 1, "#fff"); R(5, 11, 4, 3, "#ffc8e0"); R(3, 11, 1, 1, "#d8d0e0"); }
+    else if (RES[id] && RES[id].seed) { R(3, 5, 10, 9, "#2b1d14"); R(4, 6, 8, 7, "#c9a060"); R(4, 6, 8, 1, "#e8dcb8"); R(5, 3, 6, 3, "#2b1d14"); R(6, 4, 4, 1, "#c9a060"); R(6, 9, 4, 3, RES[id].col); R(7, 10, 2, 1, "#fff"); }
+    else if (RES[id] && RES[id].crop) { var cc = RES[id].col, k = RES[id].crop;
+      if (k === "carotte") { R(6, 3, 4, 2, "#3a8a3a"); R(5, 5, 6, 3, cc); R(6, 8, 4, 3, cc); R(7, 11, 2, 3, cc); R(6, 5, 1, 1, "#ffb060"); }
+      else if (k === "ble") { for (var q = 0; q < 3; q++) { R(4 + q * 3, 2, 2, 9, "#e8c040"); R(4 + q * 3, 2, 2, 2, "#fff0a0"); R(5 + q * 3, 11, 1, 3, "#8a6a20"); } }
+      else if (k === "tomate") { R(4, 5, 8, 8, "#2b1d14"); R(5, 4, 6, 10, "#2b1d14"); R(5, 5, 6, 8, cc); R(4, 6, 8, 6, cc); R(6, 6, 2, 2, "#ff8a7a"); R(6, 3, 4, 2, "#3a8a3a"); }
+      else if (k === "fraise") { R(5, 5, 6, 8, "#2b1d14"); R(4, 6, 8, 5, "#2b1d14"); R(6, 13, 4, 1, "#2b1d14"); R(5, 6, 6, 6, cc); R(6, 12, 4, 1, cc); R(6, 7, 1, 1, "#ffe080"); R(9, 9, 1, 1, "#ffe080"); R(6, 3, 4, 3, "#3a8a3a"); }
+      else if (k === "citrouille") { R(2, 5, 12, 9, "#2b1d14"); R(3, 6, 10, 7, cc); R(5, 6, 1, 7, "#c06a10"); R(8, 6, 1, 7, "#c06a10"); R(10, 6, 1, 7, "#c06a10"); R(7, 3, 2, 3, "#3a8a3a"); }
+      else { R(4, 6, 8, 7, "#2b1d14"); R(5, 5, 6, 9, "#2b1d14"); R(5, 6, 6, 7, cc); R(6, 7, 2, 2, "#c898f0"); R(7, 4, 2, 2, "#3a8a3a"); R(7, 8, 2, 1, "#fff8"); } }
     else if (TOOLS[id]) {
       var T = TOOLS[id], hc = HC[T.tier];
       for (var i = 0; i < 11; i++) R(3 + i, 13 - i, 2, 2, i % 3 ? "#8a5a31" : "#6b4423");   /* manche en diagonale */
@@ -93,14 +103,14 @@
   function build() {
     if (host) return;
     host = D.createElement("div"); host.id = "yyInvHost"; sh = host.attachShadow({ mode: "open" });
-    sh.innerHTML = "<style>" + CSS + "</style><div id='bg'><div class='box'><div class='hd'><h2>Inventaire</h2><button class='x' id='ix'>✕</button></div><div id='grid'></div><div id='info'></div><div class='row'><button class='bt' id='drop'>Jeter la pile</button></div><button class='bt' id='mode'></button></div></div>" +
+    sh.innerHTML = "<style>" + CSS + "</style><div id='bg'><div class='box'><div class='hd'><h2>Inventaire</h2><button class='x' id='ix'>✕</button></div><div id='grid'></div><div id='info'></div><div class='row'><button class='bt' id='drop'>Jeter la pile</button></div><button class='bt' id='mode'></button><button class='bt' id='gomine' style='width:100%;margin-top:8px' hidden>⛏ Aller à la mine</button></div></div>" +
       "<div id='sbg'><div class='box'><div class='hd'><h2>Outils de Gertrude</h2><button class='x' id='sx'>✕</button></div><div id='bal' style='text-align:center;font-weight:700;margin-bottom:4px'></div><div class='tabs'><button class='bt on' id='tb'>Acheter</button><button class='bt' id='ts'>Vendre</button></div><div id='slist'></div><p id='smsg' style='min-height:1.4em;text-align:center;font-weight:700;color:#1f6a35;margin:6px 0 0'></p></div></div>" +
       "<div id='cbg'><div class='box wide'><div class='hd'><h2>Coffre</h2><button class='x' id='cx'>✕</button></div><div class='cols'><div><div class='cl'>Mon inventaire (touche une pile : elle va dans le coffre)</div><div id='cinv' class='cg'></div></div><div><div class='cl'>Coffre (touche une pile : elle revient)</div><div id='cch' class='cg'></div></div></div><div class='row' style='margin-top:10px'><button class='bt' id='cdep'>Tout déposer (vider l'inventaire)</button><button class='bt' id='ctak'>Tout reprendre</button></div><p id='cmsg' style='min-height:1.4em;text-align:center;font-weight:700;margin:6px 0 0'></p></div></div><div id='pill'>⛏ Mode destruction : activé (appuie pour couper)</div><div id='tt'></div>";
     D.documentElement.appendChild(host);
     var $ = function (i) { return sh.getElementById(i); };
     $("ix").onclick = close; $("bg").addEventListener("pointerdown", function (e) { if (e.target === $("bg")) close(); });
     $("sx").onclick = closeShop; $("cx").onclick = closeChest; $("cbg").addEventListener("pointerdown", function (e) { if (e.target === $("cbg")) closeChest(); }); $("cdep").onclick = function () { depositAll(); }; $("ctak").onclick = function () { takeAll(); }; $("sbg").addEventListener("pointerdown", function (e) { if (e.target === $("sbg")) closeShop(); });
-    $("mode").onclick = function () { setMode(!destroy); paint(); };
+    $("mode").onclick = function () { setMode(!destroy); paint(); }; $("gomine").onclick = function () { close(); try { if (window.__closeMine) window.__closeMine(); window.__openMine(); } catch (e) { alert("La mine n'a pas pu s'ouvrir : " + (e && e.message ? e.message : e)); } };
     $("pill").onclick = function () { setMode(false); paint(); };
     $("drop").onclick = function () { if (sel >= 0 && S.s[sel]) { var x = S.s[sel]; S.s[sel] = null; sel = -1; save(); fire("change"); toast("Jeté : " + x.n + " × " + def(x.id).n); paint(); } };
     $("tb").onclick = function () { shopTab = "buy"; drawShop(); }; $("ts").onclick = function () { shopTab = "sell"; drawShop(); };
@@ -129,6 +139,7 @@
       g.appendChild(b);
     })(i);
     $("info").textContent = infoText(sel >= 0 ? S.s[sel] : null); $("drop").disabled = !(sel >= 0 && S.s[sel]);
+    $("gomine").hidden = !window.__openMine;
     var m = $("mode"); m.textContent = destroy ? "⛏ Mode destruction de l'environnement : ACTIVÉ" : "⛏ Mode destruction de l'environnement : désactivé"; m.className = "bt" + (destroy ? " on" : ""); m.id = "mode";
   }
   function open() { if (!S) load(); build(); sel = -1; paint(); sh.getElementById("bg").classList.add("on"); openOn = true; try { if (D.pointerLockElement) D.exitPointerLock(); } catch (e) {} beep(660, 70, "square", .03); fire("open"); }
@@ -163,6 +174,13 @@
     $("tb").className = "bt" + (shopTab === "buy" ? " on" : ""); $("ts").className = "bt" + (shopTab === "sell" ? " on" : "");
     function msg(t) { $("smsg").textContent = t; }
     if (shopTab === "buy") {
+      Object.keys(RES).filter(function (k) { return RES[k].buy; }).forEach(function (id) {
+        var r = RES[id], cost = r.buy * 5, row = D.createElement("div"); row.className = "of";
+        row.innerHTML = "<img src='" + icon(id) + "' alt=''><div class='n'><b>" + r.n + " ×5</b><small>Potager : pousse en quelques minutes d'arrosage</small></div>";
+        var b = D.createElement("button"); b.className = "bt"; b.textContent = cost + " GC"; b.disabled = w.gc < cost;
+        b.onclick = function () { var wl = wallet(); if (wl.gc < cost) { msg("Pas assez de Gertrudecoins."); return; } if (room(id) < 5) { msg("Inventaire plein : fais de la place."); return; } wl.gc -= cost; setWallet(wl); add(id, 5); msg(r.n + " ×5 acheté(es) !"); beep(880, 90, "triangle", .05); drawShop(); };
+        row.appendChild(b); l.appendChild(row);
+      });
       Object.keys(TOOLS).forEach(function (id) {
         var tl = TOOLS[id], have = count(id) > 0, row = D.createElement("div"); row.className = "of";
         var need = tl.kind === "axe" ? "Coupe le bois" : tl.tier >= 4 ? "Fer, or, diamant, yoleyolite" : tl.tier >= 3 ? "Fer, or, diamant" : tl.tier >= 2 ? "Pierre, charbon, sucre, fer" : "Pierre, charbon, sucre";
@@ -209,13 +227,13 @@
     if (window.__yyHome && window.__yyHome.isOpen && window.__yyHome.isOpen()) return;   /* dans la maison, E = mode edition */
     toggle();
   });
-  /* telephone : 4 appuis en moins de 2 s */
+  /* telephone : 5 appuis en moins de 0,75 s (evite les ouvertures involontaires) */
   var taps = [];
   addEventListener("pointerdown", function (e) {
     if (e.pointerType !== "touch") return; if (D.getElementById("yy-age-host")) return;
     var path = e.composedPath ? e.composedPath() : []; for (var i = 0; i < path.length; i++) { var id = path[i] && path[i].id; if (id === "yyInvHost" || id === "poe-duel-host" || id === "yy-mine-host" || id === "cookie-factory-host" || id === "cailloux-host") return; }
-    var n = Date.now(); taps.push(n); taps = taps.filter(function (x) { return n - x <= 2000; });
-    if (taps.length >= 4) { taps = []; toggle(); }
+    var n = Date.now(); taps.push(n); taps = taps.filter(function (x) { return n - x <= 750; });
+    if (taps.length >= 5) { taps = []; toggle(); }
   }, true);
   /* magasin du Grand Marche (shop n°7) */
   var shops = window.__marcheShops = window.__marcheShops || [];

@@ -128,7 +128,7 @@
     var PX = 4, W = 100, H = 200, WL = 400, hz = 0, qy = 0, cam = 0, vel = 0, target = null, T = 0, raf = 0, alive = true, dragging = false, moved = 0, lastX = 0, startX = 0, modal = null;
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var gulls = [], bubbles = [], jellies = [], clouds = [];
-    var POS = { sub: .15, off: .5, bal: .87, cad: .7 };
+    var POS = { sub: .15, off: .5, bal: .87, cad: .7, mgl: .96 };
     var cadHere = Math.random() < 2 / 3; /* une chance sur trois que Cadef soit ailleurs (dans une autre dimension) */
     function R(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
     function disc(x, y, r, c) { g.fillStyle = c; for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * .5) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }
@@ -141,7 +141,7 @@
       PX = Math.max(3, Math.round(Math.min(vh / 170, vw / 110)));
       W = Math.ceil(vw / PX); H = Math.ceil(vh / PX); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
       hz = Math.round(H * .46); qy = Math.round(H * .7);
-      WL = Math.max(W * 3, 560);
+      WL = Math.max(Math.round(W * 3.4), 640);
       cam = Math.max(0, Math.min(WL - W, cam));
       gulls = []; for (var i = 0; i < 5; i++) gulls.push({ x: hash(i * 7) * WL, y: 8 + hash(i * 3 + 1) * (hz * .6), s: .12 + hash(i * 5) * .12, p: hash(i) * 6 });
       clouds = []; for (i = 0; i < 9; i++) clouds.push({ x: hash(i * 13) * WL * 1.2, y: 6 + hash(i * 17 + 2) * (hz * .7), w: 18 + hash(i * 19) * 26 });
@@ -253,6 +253,21 @@
       line(c - 8, bk + 8, c - 20, gy); line(c + 8, bk + 8, c + 20, gy); R(c - 21, gy - 1, 3, 3, "#4a3a2a"); R(c + 19, gy - 1, 3, 3, "#4a3a2a");
       R(c - 19, gy - 3, 38, 0, "#000");
     }
+    function drawMongolefiere() {
+      var c = sx(WL * POS.mgl), gy = qy - 1, sway = Math.round(Math.sin(T / 810 + 1.4) * 1.5), top = gy - 74;
+      /* piquets d'amarrage */
+      R(c - 22, gy - 3, 3, 3, "#4a3a2a"); R(c + 20, gy - 3, 3, 3, "#4a3a2a");
+      var ex = c + sway, ey = top + 28;
+      ell(ex, ey, 22, 26, INK);
+      ell(ex, ey, 21, 25, "#e8761a");
+      for (var st = -3; st <= 3; st++) { g.fillStyle = (st % 2) ? "#f7e3b0" : "#d2601a"; for (var dy = -24; dy <= 24; dy++) { var w = Math.sqrt(1 - (dy * dy) / (25 * 25)) * 21, xx2 = st * 5.8; if (Math.abs(xx2) < w) g.fillRect(Math.round(ex + xx2 - 1.5), ey + dy, 3, 1); } }
+      R(ex - 1, ey - 25, 2, 50, "#111"); ell(ex - 7, ey - 9, 5, 7, "rgba(255,255,255,.22)");
+      var bk = gy - 9; line(ex - 9, ey + 22, c - 6, bk); line(ex + 9, ey + 22, c + 6, bk); line(ex, ey + 25, c, bk);
+      R(c - 8, bk, 16, 9, INK); R(c - 7, bk + 1, 14, 7, "#8a5a31"); R(c - 7, bk + 1, 14, 2, "#a9784a"); R(c - 7, bk + 5, 14, 1, "#6b4426");
+      line(c - 8, bk + 8, c - 20, gy); line(c + 8, bk + 8, c + 20, gy);
+      /* fanion orange sur le bord de la nacelle */
+      R(c + 10, bk - 6, 1, 6, "#3a2a1a"); R(c + 11, bk - 6, 5, 3, "#e8761a");
+    }
     function line(x0, y0, x1, y1) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sxx = x0 < x1 ? 1 : -1, syy = y0 < y1 ? 1 : -1, e = dx + dy; g.fillStyle = "#3a2a1a"; for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; var e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sxx; } if (e2 <= dx) { e += dx; y0 += syy; } } }
     function drawFront() {
       /* eau devant le quai : cache le bas du sous-marin et des barques */
@@ -266,7 +281,7 @@
     }
 
     function draw() {
-      drawSky(); drawSea(); drawQuay(); drawSub(); drawOffice(); if (cadHere) drawCadef(); drawBalloon(); drawFront();
+      drawSky(); drawSea(); drawQuay(); drawSub(); drawOffice(); if (cadHere) drawCadef(); drawBalloon(); drawMongolefiere(); drawFront();
       /* rive : redessiner le ballon par dessus la partie masquee */
       drawBalloonOver();
       drawLife();
@@ -275,7 +290,7 @@
       g.globalAlpha = .12; R(0, 0, 2, H, "#000"); R(W - 2, 0, 2, H, "#000"); g.globalAlpha = 1;
     }
     function drawBalloonOver() { /* le ballon et sa nacelle sont dessines avant l'eau avant; on les redessine apres pour qu'ils restent devant */
-      var save = g; drawBalloonOnly(); g = save;
+      var save = g; drawBalloonOnly(); drawMongolefiere(); g = save;
     }
     function drawBalloonOnly() {
       var c = sx(WL * POS.bal), gy = qy - 1, sway = Math.round(Math.sin(T / 900) * 1.5), top = gy - 78, ex = c + sway, ey = top + 30;
@@ -300,6 +315,7 @@
       if (Math.abs(wx - WL * POS.sub) < 34 && wy > qy - 30 && wy < qy + 24) return "sub";
       if (Math.abs(wx - WL * POS.off) < 32 && wy > by - 62 && wy < by + 2) return "off";
       if (Math.abs(wx - WL * POS.bal) < 28 && wy > qy - 112 && wy < qy + 2) return "bal";
+      if (Math.abs(wx - WL * POS.mgl) < 26 && wy > qy - 106 && wy < qy + 2) return "mgl";
       if (cadHere && Math.abs(wx - WL * POS.cad) < 18 && wy > qy - 40 && wy < qy + 2) return "cad";
       return null;
     }
@@ -327,6 +343,7 @@
       SX.tap(); if (ptr) { ptr = null; $("gb").hidden = true; }
       if (k === "sub") confirmTrip("Le sous-marin", "Un petit sous-marin jaune, tres serieux, qui sent un peu la sardine. Destination : le puits de meduses. Plongee abyssale, lumiere en baisse.", function () { fade(function () { close(true); if (hooks.ocean) hooks.ocean(); }); });
       else if (k === "bal") confirmTrip("La montgolfiere", "Le grand ballon bleu et jaune, retenu par deux cordes. Destination : l'ile des Yoleyole, ses danseuses, son temple blanc et Mamie Momo.", function () { fade(function () { close(true); if (hooks.ile) hooks.ile(); else if (window.__openIle) window.__openIle(function () { window.__openPort(); }); }); });
+      else if (k === "mgl") confirmTrip("La mongolefiere orange", "Une mongolefiere orange, un peu plus loin sur le quai, a droite de celle de l'ile. Destination : les montagnes enneigees, leur sommet et le trou qui descend dans la ville des lutins.", function () { fade(function () { close(true); if (window.__openMontagnes) window.__openMontagnes(function () { window.__openPort(); }); }); });
       else if (k === "off") openOffice();
       else if (k === "cad") openCadef();
     }
@@ -405,7 +422,7 @@
       { t: "Dracula's Club", g: "tout en bas de la gare, la porte noire du Dracula's Club" }, { t: "Espace rationnel", g: "le petit bouton pi en haut a droite de la gare" },
       { t: "Boutique changeante", g: "le dernier bouton du tableau, celui qui change selon les jours" }
     ];
-    var TGT = { sub: { f: POS.sub, y: 36, m: "Touchez le sous-marin jaune, tout a gauche. Je vous montre le chemin." }, bal: { f: POS.bal, y: 92, m: "Touchez la grande montgolfiere, tout a droite. Je vous montre le chemin." }, off: { f: POS.off, y: 62, m: "L'office, c'est ici ! Touchez le batiment pour voir les guides." } };
+    var TGT = { sub: { f: POS.sub, y: 36, m: "Touchez le sous-marin jaune, tout a gauche. Je vous montre le chemin." }, mgl: { f: POS.mgl, y: 88, m: "La mongolefiere orange, plus a droite encore. Elle monte aux montagnes enneigees." }, bal: { f: POS.bal, y: 92, m: "Touchez la grande montgolfiere, tout a droite. Je vous montre le chemin." }, off: { f: POS.off, y: 62, m: "L'office, c'est ici ! Touchez le batiment pour voir les guides." } };
     function guideMenu() {
       SX.open();
       var m = showModal('<div class="box"><h3>Ou voulez-vous aller ?</h3><p>Choisissez une destination, je vous indique sur quoi cliquer.</p><div class="gl">' +

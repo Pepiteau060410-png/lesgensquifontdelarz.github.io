@@ -256,7 +256,7 @@
   function close() { cleanup.forEach(function (f) { try { f(); } catch (e) {} }); cleanup = []; if (host) { host.remove(); host = null; root = null; } try { D.documentElement.style.overflow = oHtml; D.body.style.overflow = oBody; } catch (e) {} }
   var oHtml = "", oBody = "";
   /* ---- l'entree de la grotte se separe en deux : le dragon (a gauche) ou la mine (a droite) ---- */
-  var forkHost = null;
+  var forkHost = null, MY_SRC = (function () { try { var s = D.currentScript; if (s && s.src) return s.src; var a = D.getElementsByTagName("script"); for (var i = 0; i < a.length; i++) if (/33-grotte-dragon/.test(a[i].src)) return a[i].src; } catch (e) {} return location.href; })();
   function openGrotte() {
     if (host || forkHost) return;
     forkHost = D.createElement("div"); forkHost.id = "yy-fork-host"; D.documentElement.appendChild(forkHost);
@@ -268,7 +268,18 @@
       "<div id='bg'><div class='box'><h2>La grotte</h2><p>Un peu plus loin, le tunnel se sépare en deux. À gauche, un souffle chaud et un ronflement. À droite, des coups de pioche lointains.</p><div class='row'><button class='p d' id='fd' type='button'>🐉 Le chemin du dragon<small>Un dragon rouge, un trésor, peut-être une énigme.</small></button><button class='p m' id='fm' type='button'>⛏ Le chemin de la mine<small>Roche, charbon, fer, or, diamants, yoleyolite, sucre.</small></button></div><button class='back' id='fb' type='button'>← Retourner à la gare</button></div></div>";
     function shut() { var h = forkHost; forkHost = null; if (h && h.parentNode) h.parentNode.removeChild(h); }
     r.getElementById("fd").onclick = function () { shut(); openDragonCave(); };
-    r.getElementById("fm").onclick = function () { shut(); if (window.__openMine) window.__openMine(); };
+    var fired = false;
+    function goMine(ev) {
+      if (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} } if (fired) return; fired = true; shut();
+      function launch() {
+        try { if (!window.__openMine) throw new Error("module de la mine introuvable"); if (window.__closeMine) window.__closeMine(); window.__openMine(); }
+        catch (e) { try { console.error("mine", e); } catch (x) {} alert("La mine n'a pas pu s'ouvrir : " + (e && e.message ? e.message : e) + "\nRecharge la page (Ctrl+Maj+R) et vérifie que js/35-mine.js est bien sur le site."); return; }
+        setTimeout(function () { if (!D.getElementById("yy-mine-host")) alert("La mine ne s'est pas affichée (module chargé : oui). Envoie-moi ce message."); }, 1500);
+      }
+      if (window.__openMine) { launch(); return; }
+      var sc = D.createElement("script"); sc.src = new URL("35-mine.js?v=" + Date.now(), MY_SRC).href; sc.onload = launch; sc.onerror = function () { alert("Le fichier js/35-mine.js est introuvable sur le site : envoie-le avec le reste du zip."); }; D.head.appendChild(sc);
+    }
+    var fm = r.getElementById("fm"); fm.addEventListener("click", goMine); fm.addEventListener("pointerup", goMine); fm.addEventListener("touchend", goMine);
     r.getElementById("fb").onclick = shut;
     r.getElementById("bg").addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
     try { r.getElementById("fd").focus(); } catch (e) {}

@@ -96,6 +96,12 @@
   function ease(o, k, v, f) { o.rotation[k] += (v - o.rotation[k]) * f; }
   /* ---- emotes : 0 salut, 1 danse, 2 rire, 3 triste, 4 applaudir, 5 coeur, 6 reflechir, 7 colere ---- */
   var EMO = [["👋", "Salut"], ["💃", "Danse"], ["😂", "Rire"], ["😢", "Triste"], ["👏", "Applaudir"], ["❤️", "Cœur"], ["🤔", "Réfléchir"], ["😡", "Colère"]];
+  /* les cinq danses apprises a l'ecole de danse des lutins (cle de sauvegarde) */
+  var DANCE = [["🕺", "Farfadet", "farfadet"], ["✨", "Luciole", "luciole"], ["⛏️", "Mineur", "mineur"], ["🍄", "Champignons", "champignon"], ["🔥", "Brasier", "brasier"]];
+  var DANCE0 = EMO.length;
+  DANCE.forEach(function (d) { EMO.push([d[0], d[1], d[2]]); });
+  /* duree d'une emote en secondes */
+  function emoDur(id) { return id === 1 ? 4 : id >= DANCE0 ? 6.4 : 2.8; }
   function emoTex(T, ch) {
     var c = document.createElement("canvas"); c.width = c.height = 96; var x = c.getContext("2d");
     x.fillStyle = "rgba(255,255,255,.92)"; x.strokeStyle = "#111"; x.lineWidth = 6; x.beginPath(); x.arc(48, 46, 38, 0, 6.283); x.fill(); x.stroke();
@@ -107,7 +113,7 @@
     if (a.emo && a.emo.sprite) { try { g.remove(a.emo.sprite); } catch (e) {} }
     var sp = null;
     try { sp = new a.T.Sprite(new a.T.SpriteMaterial({ map: emoTex(a.T, EMO[id][0]), transparent: true, depthTest: false })); sp.scale.set(1.05, 1.05, 1); sp.position.set(0, 3.5, 0); sp.renderOrder = 10; g.add(sp); } catch (e) {}
-    a.emo = { id: id, t: 0, dur: id === 1 ? 4 : 2.8, sprite: sp };
+    a.emo = { id: id, t: 0, dur: emoDur(id), sprite: sp };
   }
   function emoteStop(g) { var a = g && g.userData && g.userData.av; if (a && a.emo) { if (a.emo.sprite) { try { g.remove(a.emo.sprite); } catch (e) {} } a.emo = null; } }
   function animate(g, dt, sp, air, sit) {
@@ -140,6 +146,57 @@
         else if (id === 5) { tA0 = tA1 = 2.95 * ph; tE0 = tE1 = .55; tZ0 = -.55 * ph; tZ1 = .55 * ph; tRig = Math.sin(t * 6) * .02; }
         else if (id === 6) { tA1 = 1.0; tE1 = 2.1; tA0 = .6; tE0 = 1.2; tLeanZ = .08; tLean = .05; }
         else if (id === 7) { var st = Math.sin(t * 16); tL0 = st * .3; tL1 = -st * .3; tA0 = tA1 = .1; tE0 = tE1 = 1.35; tLeanZ = Math.sin(t * 30) * .05; tLean = -.12; tRig = Math.abs(st) * .02; }
+        else if (id === 8) {   /* danse du farfadet : sauts vifs et demi-tour */
+          var c8 = t * 3.1, b8 = Math.sin(c8), h8 = Math.abs(b8);
+          tRig = h8 * .12;
+          tL0 = b8 * .6; tL1 = -b8 * .6;
+          tS0 = -Math.max(0, -b8) * .9; tS1 = -Math.max(0, b8) * .9;
+          tA0 = 1.55 + Math.sin(c8 * 2) * .95; tA1 = 1.55 - Math.sin(c8 * 2) * .95;
+          tE0 = tE1 = 1.05 + Math.abs(Math.sin(c8 * 2)) * .55;
+          tZ0 = -.45 - h8 * .35; tZ1 = .45 + h8 * .35;
+          tLeanZ = b8 * .13;
+          if (t % 1.6 > 1.24) { tA0 = tA1 = 2.5; tZ0 = -.2; tZ1 = .2; tRig = .05; g.rotation.y += dt * 4.6; }
+        }
+        else if (id === 9) {   /* danse de la luciole : lente et flottante */
+          var w9 = Math.sin(t * 1.5);
+          tA0 = 2.55 + w9 * .55; tA1 = 2.55 - w9 * .55;
+          tE0 = tE1 = .35 + Math.abs(w9) * .35;
+          tZ0 = -.95 - w9 * .35; tZ1 = .95 + w9 * .3;
+          tLeanZ = w9 * .14; tLean = .05;
+          tL0 = w9 * .2; tL1 = -w9 * .2;
+          tRig = Math.abs(Math.sin(t * 3)) * .05;
+          g.rotation.y += dt * .85;
+        }
+        else if (id === 10) {   /* danse du mineur : le rythme du pic */
+          var m10 = Math.sin(t * 6.4), up10 = Math.max(0, m10);
+          tA0 = tA1 = .35 + up10 * 2.3; tE0 = tE1 = .55 + up10 * .35;
+          tZ0 = -.12; tZ1 = .12;
+          tLean = .12 + up10 * .16;
+          tL0 = m10 * .28; tL1 = -m10 * .28;
+          tS0 = -Math.max(0, -m10) * .5; tS1 = -Math.max(0, m10) * .5;
+          tRig = Math.abs(m10) * .05;
+          tLeanZ = Math.sin(t * 3.2) * .07;
+        }
+        else if (id === 11) {   /* ronde des champignons : on tourne en sautillant */
+          var b11 = Math.sin(t * 3.6);
+          tA0 = tA1 = 1.45 + b11 * .28; tE0 = tE1 = 1.25;
+          tZ0 = -.35 - b11 * .18; tZ1 = .35 + b11 * .18;
+          tL0 = b11 * .55; tL1 = -b11 * .55;
+          tS0 = -Math.max(0, -b11) * .8; tS1 = -Math.max(0, b11) * .8;
+          tRig = Math.abs(b11) * .1; tLean = .06;
+          g.rotation.y += dt * 2.2;
+        }
+        else if (id === 12) {   /* danse du brasier : arabesques et pirouette */
+          var f12 = Math.sin(t * 2.4);
+          tA0 = 2.15 + f12 * 1.15; tA1 = 2.15 - f12 * 1.15;
+          tE0 = tE1 = .6 + Math.abs(f12) * .45;
+          tZ0 = -.6 - f12 * .45; tZ1 = .6 + f12 * .4;
+          tL0 = f12 * .36; tL1 = -f12 * .36;
+          tS0 = -Math.max(0, -f12) * .55; tS1 = -Math.max(0, f12) * .55;
+          tRig = Math.abs(Math.sin(t * 4.8)) * .13;
+          tLean = -.08 + Math.sin(t * 4.8) * .05;
+          if (t % 3.6 > 2.8) { tA0 = tA1 = 2.95; tE0 = tE1 = .25; tZ0 = -.85; tZ1 = .85; tRig = .04; g.rotation.y += dt * 5; }
+        }
       }
     }
     ease(L[0][0], "x", tL0, k); ease(L[1][0], "x", tL1, k); ease(L[0][1], "x", tS0, k); ease(L[1][1], "x", tS1, k);
@@ -147,5 +204,5 @@
     ease(A[0][0], "z", tZ0, k); ease(A[1][0], "z", tZ1, k);
     ease(a.lean, "x", tLean, k); ease(a.lean, "z", tLeanZ, k); a.rig.position.y += (tRig - a.rig.position.y) * k;
   }
-    window.YYAvatar = { build: build, animate: animate, emote: emote, emoteStop: emoteStop, EMO: EMO, LOOK: LOOK };
+    window.YYAvatar = { build: build, animate: animate, emote: emote, emoteStop: emoteStop, EMO: EMO, LOOK: LOOK, emoDur: emoDur, DANCES: DANCE, DANCE0: DANCE0 };
 })();

@@ -108,7 +108,8 @@
     if (!M) return; var m = M.r.getElementById("md"); var on = window.YYInv && YYInv.destroyMode(); m.className = "bt" + (on ? " on" : ""); m.textContent = on ? "⛏ Destruction : ON" : "⛏ Destruction : OFF";
     var t = window.YYInv ? YYInv.tier("pick") : 0; M.r.getElementById("tl").textContent = t ? "Pioche niv. " + t : "Pas de pioche";
   }
-  function open() {
+  function open() { try { openInner(); } catch (e) { var h = host; host = null; M = null; cancelAnimationFrame(raf); if (h && h.parentNode) h.parentNode.removeChild(h); D.documentElement.style.overflow = ""; throw e; } }
+  function openInner() {
     if (host) return; try { if (D.pointerLockElement) D.exitPointerLock(); } catch (e) {}
     host = D.createElement("div"); host.id = "yy-mine-host"; D.documentElement.appendChild(host);
     var r = host.attachShadow({ mode: "open" });

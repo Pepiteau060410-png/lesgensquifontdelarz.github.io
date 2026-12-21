@@ -928,7 +928,90 @@
     <div class="yy-clog" id="yyClog" role="dialog" aria-modal="true" aria-labelledby="yyClogTitle"><div class="yy-clog-box">
       <div class="yy-clog-head"><h2 id="yyClogTitle">Journal des modifications</h2><button type="button" class="yy-clog-x" id="yyClogX" aria-label="Fermer">✕︎</button></div>
       <div class="yy-clog-body">
-        <div class="yy-clog-ver">Version 3.6 <span class="yy-clog-tag">NOUVEAU</span><small>18 décembre 2026</small></div>
+        <div class="yy-clog-ver">Version 4.6 <span class="yy-clog-tag">NOUVEAU</span><small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>La faille du sommet en pixel art</b> : la crevasse est redessinée en marches nettes de pixels, avec des rebords clairs côté neige, des gradins de roche et une lueur chaude tout au fond. Plus aucun dégradé lisse.</li>
+          <li><b>Les mineurs ont quitté la ville</b> : ils ne traînent plus sur les rampes. Il ne reste que les lutins, le gardien du feu et les maisons.</li>
+          <li><b>Les cosmétiques du bazar en multijoueur</b> : le casque champignon, le chapeau de lutin et la cape champignon achetés chez Mirliflore apparaissent maintenant aussi dans les parties à plusieurs, sur la tête et le dos de votre personnage.</li>
+          <li><b>L'école de danse des lutins</b> : une nouvelle maison de bois, à l'écart dans la ville, avec parquet ciré, guirlande de fanions et fenêtre éclairée où l'on voit danser. En cliquant dessus, on apprend cinq danses : la danse du farfadet, celle de la luciole, celle du mineur, la ronde des champignons et la danse du brasier.</li>
+          <li><b>Cinq nouvelles emotes</b> : chaque danse apprise ajoute une chorégraphie dans la palette d'emotes du multijoueur (touche I). Sauts et demi-tours du farfadet, balancement flottant de la luciole, rythme du pic du mineur, ronde sautillante des champignons, arabesques et pirouette finale du brasier. Les danses non apprises restent verrouillées et renvoient vers l'école.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.5 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>Le brasier de la ville réparé</b> : il ne s'affiche plus comme un rectangle de feu. Les flammes montent normalement autour des bûches, comme sur la page du rituel.</li>
+          <li><b>Le pied de la montagne</b> : la maison et le panneau ont disparu, remplacés par une vraie forêt de sapins et d'arbres feuillus dans le style du reste du site.</li>
+          <li><b>Une entrée plus discrète</b> : l'excroissance du sommet est remplacée par une simple faille dans la crête, avec des éboulis au pied et une lueur chaude qui en sort.</li>
+          <li><b>Des montagnes au fond et des nuages qui bougent</b> : plusieurs chaînes se superposent derrière le massif, et les nuages dérivent lentement dans le ciel.</li>
+          <li><b>Les lutins du joueur</b> : les deux images fournies sont placées au hasard sur les rampes de la ville, à des tailles variées. On peut leur parler en cliquant dessus.</li>
+          <li><b>Des maisons dans le vide</b> : la partie centrale et sombre de la ville est habitée à son tour, avec des maisons posées sur des piliers de pierre, des lanternes suspendues et deux passerelles qui rejoignent les parois.</li>
+          <li><b>Le bazar de Mirliflore</b> : une boutique au centre de la ville, sous un auvent à rayures. On y achète des babioles magiques (boussole des profondeurs, graine de luciole, caillou qui chante, clé de la ville basse, dé à coudre, plume de la montagne) et des cosmétiques exclusifs pour le multijoueur : casque champignon, chapeau de lutin et cape champignon, payés en Gertrudecoins.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.4 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>Une montagne d'un seul tenant</b> : les coupures en plein milieu ont disparu. Le pied, les pentes, la neige et le sommet forment un seul dessin continu, du bas de la page jusqu'en haut.</li>
+          <li><b>Le style du site</b> : contours à l'encre sombre, palette et sapins alignés sur le reste du site, avec des couloirs de neige, des blocs de roche et un sentier qui serpente jusqu'au trou.</li>
+          <li><b>Le vrai lutin, le vrai brasier</b> : dans la ville, le gardien du feu n'est plus une imitation, c'est l'image du Lutin des flammes, devant le même brasier animé que la page du rituel.</li>
+          <li><b>Une ville plus grande</b> : davantage de maisons à flanc de falaise, avec des styles variés (toits à deux pans, toits plats, pointes, appentis), fenêtres à croisillons, portes, lanternes, étais et rampes en bois plus épaisses.</li>
+          <li><b>Lutins et mineurs redessinés</b> : les habitants sont plus grands, mieux proportionnés et contourés comme les personnages du reste du site.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.3 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>On peut sortir du brasier</b> : un bouton « Sortir » en haut à droite ramène au site, même une fois le feu allumé. Le brasier lui-même est plus grand.</li>
+          <li><b>Le Lutin des flammes parle des trois couches</b> : la couche Article, le monde souterrain supérieur des zglebeulps et le monde des yoleyole. Il s'étire légèrement de haut en bas pendant qu'il parle.</li>
+          <li><b>La mongolfière orange</b> : au port, un peu plus à droite de celle de l'île, une mongolfière orange attend. Elle monte aux montagnes enneigées.</li>
+          <li><b>Les montagnes enneigées</b> : une page qui se déroule du pied des montagnes jusqu'au sommet, dans le style de la forêt. Près du sommet, un trou dans la roche permet de descendre.</li>
+          <li><b>La ville des lutins</b> : une ville souterraine qui se parcourt vers le bas, avec des maisons à flanc de falaise reliées par des rampes en biais, des lutins et des mineurs. Tout en bas, le brasier du Lutin du feu, qui explique qu'il vit ici et que la ville regorge de secrets et de richesses.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.2 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>Le brasier répond de nouveau</b> : cliquer sur le feu allumait rien et la boîte de dialogue ne passait pas à la ligne suivante. Les clics sont réparés, le rituel reste utilisable à la souris comme au doigt.</li>
+          <li><b>Plus d'araignées pendant l'incendie</b> : les aracnus ne sont plus dessinés sur l'écran, et les petites flammes au-dessus de chaque bouton disparaissent aussi.</li>
+          <li><b>Un seul grand brasier</b> : à la place, un énorme mur de flammes de pixels monte du bas de la page et couvre toute la largeur de l'écran.</li>
+          <li><b>L'écran de la nuit pour les aracnus</b> : quand le site brûle, les nuages de points noirs qui forment les textes de l'accueil et de la gare s'effacent et laissent la fenêtre de la nuit, avec écrit « Les aracnus pixelanus fuient les flammes. » Tout revient à la normale une fois le feu éteint.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.1 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>Le Brasier des réalités</b> : après l'écran de vérification d'âge, le premier passage de la journée est accueilli par le Lutin des flammes. La page est noire : il faut l'aider à rallumer le grand brasier qui réchauffe toutes les couches de réalité. Trois stades de cinq clics, et le brasier est allumé pour la journée.</li>
+          <li><b>Le 4e stade</b> : continuer à cliquer après l'allumage déclenche les avertissements du Lutin, puis embrase tout le site : un énorme brasier monte du bas de la page, et les nuages de points de l'accueil et de la gare laissent place à l'écran de la nuit, avec « Les aracnus pixelanus fuient les flammes. »</li>
+          <li><b>Menu debug</b> (159753 ↑↓↑↓) : trois boutons pour remettre le compteur du jour à zéro, ouvrir la page du brasier tout de suite, ou embraser le site pour tester le 4e stade.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 4.0 <small>21 décembre 2026</small></div>
+        <ul>
+          <li><b>Lampes de plafond gratuites</b> : trois modèles dans l'onglet Lumières du magasin de meubles (Lampe de plafond douce, Lampe de plafond chaude, Plafonnier éclatant). Ils sont gratuits et éclairent toute la pièce, du plus doux au plus lumineux. Une seule lampe de plafond suffit à éclairer une pièce sombre.</li>
+          <li><b>Lumière des murs corrigée</b> : l'éclairage intérieur est maintenant homogène sur les quatre murs, le sol et le plafond, et plus aucune tache de lumière n'apparaît sur un mur au passage du jour à la nuit. Les vitres prennent aussi la teinte du jour et de la nuit.</li>
+          <li><b>Pixelisation et détail identiques</b> entre la maison solo et celle du lobby multijoueur : les textures utilisent désormais le même filtrage dans les deux mondes.</li>
+          <li><b>Maison identique dans les deux mondes</b> : le même éclairage de pièce (lampes et lumière du jour par les fenêtres) est appliqué à la maison solo et à la maison du lobby.</li>
+          <li><b>Textures nettes dans la maison</b> : fini le flou, les textures du sol, des murs et du plafond sont à nouveau nettes, avec un rendu un peu plus pixelisé (comme le lobby), identique en solo et en multijoueur.</li>
+          <li><b>Ping-pong jouable</b> : la caméra se place maintenant juste devant la table, du côté de la pièce, et la table occupe tout l'écran avec la balle bien visible (avant, la vue plongeait de trop loin et on ne voyait presque rien).</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.9<small>20 décembre 2026</small></div>
+        <ul>
+          <li><b>Billard et ping-pong jouables</b> dans la maison du lobby multijoueur : approche la table posée chez toi, appuie sur E puis joue. Au billard, ◀ ▶ pour viser, maintiens TIRER pour doser, relâche pour tirer (billes qui s'entrechoquent, bandes, poches). Au ping-pong, renvoie la balle avec FRAPPER et enchaîne les échanges. Le bouton Sortir (ou Échap) rend la main.</li>
+          <li><b>Maison (intérieur)</b> : la pièce était trop sombre et quelques taches de lumière apparaissaient sur les murs ; l'éclairage intérieur est remonté et les fenêtres n'éclaboussent plus les murs.</li>
+          <li><b>Maison (sauvegarde)</b> : un meuble posé mais absent du compteur de la maison (billard, ping-pong, etc.) disparaissait au rechargement. Il est désormais conservé et réinscrit tout seul.</li>
+          <li><b>Maison (éclairage)</b> : les suspensions au plafond n'éclairaient rien et la lumière d'une lampe traversait les étages. Chaque lampe éclaire maintenant son propre étage, avec une portée plus douce et sans surexposition.</li>
+          <li><b>Maison (fenêtres)</b> : les fenêtres sont des sources de lumière (fortes le jour, presque éteintes la nuit) ; le soleil n'éclaire plus l'intérieur à travers les murs, ni le plafond et le plancher de l'étage.</li>
+          <li><b>Pixelisation identique</b> entre la maison solo et la maison du lobby multijoueur : même résolution interne, à mi-chemin entre les deux anciens réglages.</li>
+          <li><b>Inventaire sur téléphone</b> : cinq appuis en moins de 0,75 seconde (au lieu de quatre en deux secondes) pour éviter les ouvertures involontaires.</li>
+          <li><b>Arbres plus réalistes</b> (monde 3D et lobby multijoueur) : tronc évasé avec racines et écorce, branches qui partent du tronc, couronnes faites de plusieurs touffes irrégulières plus sombres dessous et plus claires dessus, pins à étages irréguliers, bouleaux à l'écorce marquée, buissons en touffes. Ils se coupent toujours à la hache.</li>
+          <li><b>Lumière moins forte</b> dans le lobby et le monde 3D : lumière ambiante, soleil, halo et étalonnage baissés.</li>
+          <li><b>Nuages supprimés</b> du lobby et du monde 3D.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.8<small>20 décembre 2026</small></div>
+        <ul>
+          <li><b>Lobby multijoueur</b> : refonte graphique dans l'esprit d'un paysage peint à la Guild Wars 2, avec la pixelisation du site. Ciel dégradé en paliers qui change de jour comme de nuit, soleil et lune lumineux, nuages qui dérivent, montagnes lointaines dans la brume, forêt, buissons, massifs de fleurs et herbes autour de l'arène, eau qui scintille, lucioles et pollen, lumière douce (hémisphère), ombres pixelisées, halo lumineux (bloom), vignette et couleurs plus riches. Touche <b>G</b> : qualité 0 (d'origine) / 1 (moyenne) / 2 (élevée). Sur téléphone : moyenne par défaut.</li>
+          <li><b>Correction importante (maison)</b> : six meubles de la version 3.7 portaient le même identifiant que des meubles existants (bureau, bibliothèque, armoire, frigo, aquarium, cheminée) et les transformaient en objets de jardin : ils étaient poussés dehors. Les nouveaux meubles sont renommés (bureau avec écran, bibliothèque haute, armoire double, frigo américain, aquarium décoratif, cheminée en pierre), tous les nouveaux meubles se posent bien à l\'intérieur, et les meubles déjà poussés dehors sont automatiquement remis dans la maison à l\'ouverture. Le trophée des pixelanus se pose dedans comme dehors.</li>
+          <li><b>Mine</b> : le bouton du chemin de la mine est plus robuste (clic, toucher, message d'erreur explicite) et un bouton « Aller à la mine » existe aussi dans l'inventaire (touche E).</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.7<small>20 décembre 2026</small></div>
+        <ul>
+          <li><b>Potager</b> : pose une « Parcelle de potager » dans le jardin de ta maison (Jardinerie, onglet Accessoires), puis appuie sur F devant elle. 9 carrés de terre, 6 cultures (carotte, blé, tomate, fraise, citrouille, baie yoleyole). Les graines s'achètent par 5 au magasin d'outils du Grand Marché, la terre doit être arrosée pour que ça pousse (4 minutes par arrosage), et les récoltes se revendent ou se rangent dans le coffre. Les cultures continuent de pousser hors ligne.</li>
+          <li><b>Atelier 3D</b> : un modélisateur de meubles brique par brique (onglet « Sur mesure » du magasin de meubles). Pose, gomme et peins en touchant les faces, vue qui tourne en glissant, zoom, symétrie, annuler / refaire et modèles de départ (chaise, table, canapé, lampe). Le meuble s'achète pour 1 GC les 5 briques (8 GC minimum) et se place ensuite comme les autres.</li>
+          <li><b>Plus de meubles</b> : 19 nouveaux objets (fauteuil club, chaise de bureau, banquette, bureau avec écran, billard, ping-pong, table en verre, bibliothèque, armoire, vitrine, frigo, îlot de cuisine, piano à queue, aquarium animé, cheminée, miroir, borne d'arcade, lampe à lave, cactus, tableau).</li>
+          <li><b>Monde 3D et multijoueur</b> : moins de pixelisation, surtout au loin (résolution de rendu plus élevée et textures lissées avec la distance).</li>
+          <li><b>Mine</b> : le bouton « chemin de la mine » charge maintenant le module à la demande et affiche un message clair en cas de problème.</li>
+        </ul>
+        <div class="yy-clog-ver">Version 3.6<small>18 décembre 2026</small></div>
         <ul>
           <li><b>Nuée de pixelanus</b> : devient un calque qui se combine avec un autre effet de particules (chip « Calque » chez le styliste). Les points volent maintenant juste au-dessus du sol, ils ne disparaissent plus dans les tapis ni pendant la marche.</li>
           <li><b>Emotes</b> : le joueur ne peut plus bouger ni sauter pendant une emote (Échap l'annule).</li>
@@ -1527,16 +1610,26 @@
   /* les Aracnus ont ete manges par les toasts du grille-pain de la grotte : meme ecran que la nuit (accueil + gare), avec un autre texte */
   var EATEN_KEY = "yy_aracnus_eaten_v1", aracnusEaten = false;
   try { aracnusEaten = localStorage.getItem(EATEN_KEY) === "1"; } catch (e) {}
-  function homeCovered() { return isNight() || aracnusEaten; }
+  /* le brasier du jour : les aracnus fuient les flammes et le nid reprend le dessus */
+  var aracnusFlee = false;
+  function homeCovered() { return isNight() || aracnusEaten || aracnusFlee; }
   function updateSignTexts() {
     [homeSign, gareSign].forEach(function (sg) {
       if (!sg) return; var L = sg.querySelectorAll(".yy-sign-line"); if (L.length < 2) return;
-      if (aracnusEaten) {
-        if (L.length < 3) { var n = document.createElement("div"); n.className = "yy-sign-line"; L[1].parentNode.appendChild(n); L = sg.querySelectorAll(".yy-sign-line"); }
+      if (aracnusFlee) {
+        L[1].textContent = "fuient les flammes."; if (L[2]) L[2].remove();
+      } else if (aracnusEaten) {
+        if (L.length < 3) { var n2 = document.createElement("div"); n2.className = "yy-sign-line"; L[1].parentNode.appendChild(n2); L = sg.querySelectorAll(".yy-sign-line"); }
         L[1].textContent = "ont été mangés"; L[2].textContent = "par les toasts.";
       } else { L[1].textContent = "sont au nid."; if (L[2]) L[2].remove(); }
     });
   }
+  window.__aracnusFlee = function (v) {
+    var n = v !== false;
+    if (n === aracnusFlee) return;
+    aracnusFlee = n;
+    updateNightMode();
+  };
   window.__aracnusEaten = function (v) {
     aracnusEaten = v !== false;
     try { if (aracnusEaten) localStorage.setItem(EATEN_KEY, "1"); else localStorage.removeItem(EATEN_KEY); } catch (e) {}
