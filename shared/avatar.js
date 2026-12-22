@@ -116,6 +116,27 @@
     a.emo = { id: id, t: 0, dur: emoDur(id), sprite: sp };
   }
   function emoteStop(g) { var a = g && g.userData && g.userData.av; if (a && a.emo) { if (a.emo.sprite) { try { g.remove(a.emo.sprite); } catch (e) {} } a.emo = null; } }
+  /* jeux de jambes : 4 figures par danse ; b = battement de -1 a 1 */
+  var PAS = {
+    pascote: function (q, b) { var i = b > 0 ? 0 : 1, a = Math.abs(b); q.w[i] = a * .65; q.x = (i ? 1 : -1) * a * .14; q.plie(a * .35); },
+    coups: function (q, b) { var i = b > 0 ? 0 : 1, a = Math.abs(b); q.h[i] = a * 1.35; q.y = a * .08; },
+    talons: function (q, b) { var i = b > 0 ? 0 : 1, a = Math.abs(b); q.h[i] = -a * .35; q.n[i] = -a * 1.7; q.y = a * .14; },
+    genoux: function (q, b) { var i = b > 0 ? 0 : 1, a = Math.abs(b); q.h[i] = a * 1.45; q.n[i] = -a * 1.8; q.y = a * .1; },
+    ecart: function (q, b) { var a = Math.abs(b); q.w[0] = q.w[1] = a * .6; q.y = a * .25; q.plie((1 - a) * .5); },
+    plie: function (q, b) { var a = Math.abs(b); q.w[0] = q.w[1] = .28; q.plie(a * .95); },
+    arabesque: function (q, b) { var i = b > 0 ? 0 : 1, a = Math.min(1, Math.abs(b) * 1.4); q.h[i] = -a * 1.15; q.h[1 - i] = a * .2; q.n[1 - i] = -a * .4; q.lean = -a * .25; },
+    cosaque: function (q, b) { var i = b > 0 ? 0 : 1; q.plie(.95); q.h[i] = 1.45; q.n[i] = -.1; q.y = Math.abs(b) * .1; },
+    croise: function (q, b) { var a = Math.abs(b), s = b > 0 ? 1 : -1; q.w[0] = q.w[1] = s > 0 ? -a * .3 : a * .5; q.x = Math.sin(b * 1.5) * .06; q.plie(a * .45); q.y = a * .08; }
+  };
+  var CHORE = { 1: [9, "pascote", "coups", "croise", "ecart"], 8: [6.3, "talons", "coups", "ecart", "genoux"], 9: [3.1, "arabesque", "croise", "plie", "arabesque"],
+    10: [6.4, "plie", "genoux", "pascote", "cosaque"], 11: [7.2, "genoux", "ecart", "talons", "pascote"], 12: [6.8, "coups", "arabesque", "cosaque", "ecart"] };
+  function jambes(id, t) {
+    var c = CHORE[id]; if (!c) return null;
+    var q = { h: [0, 0], n: [0, 0], w: [0, 0], x: 0, y: 0, lean: 0 };
+    q.plie = function (a) { for (var i = 0; i < 2; i++) { q.h[i] += a; q.n[i] -= 2 * a; } q.y -= .5 * (1 - Math.cos(a)); };
+    PAS[c[1 + Math.floor(t / (emoDur(id) / 4)) % 4]](q, Math.sin(t * c[0]));
+    return q;
+  }
   function animate(g, dt, sp, air, sit) {
     var a = g && g.userData && g.userData.av; if (!a) return; dt = Math.min(.1, dt || .016); a.t += dt;
     var s = a.st, k = Math.min(1, dt * 12);
@@ -128,7 +149,7 @@
     var tS0 = -Math.max(0, -sw) * bend * (1 - jump) * (1 - sitv) - jump * .95 - sitv * 1.5, tS1 = -Math.max(0, -sw2) * bend * (1 - jump) * (1 - sitv) - jump * .75 - sitv * 1.5;
     var tA0 = sw2 * armAmp * (1 - jump) * (1 - sitv) + jump * 2.5 + sitv * .5 + br, tA1 = sw * armAmp * (1 - jump) * (1 - sitv) + jump * 2.3 + sitv * .5 - br;
     var tE0 = .22 + run * .9 * walk + jump * .2 + sitv * 1.0, tE1 = tE0, tZ0 = -.06 - jump * .5, tZ1 = .06 + jump * .5;
-    var tLean = -.04 - run * .22 * walk - jump * .05 + sitv * .06, tLeanZ = 0, tRig = Math.abs(Math.sin(a.ph * 2)) * .04 * walk + Math.sin(a.t * 1.7) * .008 - sitv * .08;
+    var tLean = -.04 - run * .22 * walk - jump * .05 + sitv * .06, tLeanZ = 0, tW0 = 0, tW1 = 0, tX = 0, tRig = Math.abs(Math.sin(a.ph * 2)) * .04 * walk + Math.sin(a.t * 1.7) * .008 - sitv * .08;
     /* emote en cours : elle remplace la pose (et s'arrete des qu'on bouge / s'assoit) */
     var em = a.emo;
     if (em) {
@@ -199,6 +220,9 @@
         }
       }
     }
+    var q = a.emo && jambes(a.emo.id, a.emo.t);
+    if (q) { tL0 = q.h[0]; tL1 = q.h[1]; tS0 = q.n[0]; tS1 = q.n[1]; tW0 = -q.w[0]; tW1 = q.w[1]; tX = q.x; tRig = q.y; tLean += q.lean; }
+    ease(L[0][0], "z", tW0, k); ease(L[1][0], "z", tW1, k); a.rig.position.x += (tX - a.rig.position.x) * k;
     ease(L[0][0], "x", tL0, k); ease(L[1][0], "x", tL1, k); ease(L[0][1], "x", tS0, k); ease(L[1][1], "x", tS1, k);
     ease(A[0][0], "x", tA0, k); ease(A[1][0], "x", tA1, k); ease(A[0][1], "x", tE0, k); ease(A[1][1], "x", tE1, k);
     ease(A[0][0], "z", tZ0, k); ease(A[1][0], "z", tZ1, k);

@@ -453,7 +453,11 @@
     if (squirrelTree) put(squirrel(), squirrelTree.x + 25 * squirrelTree.s, squirrelTree.y + 44 * squirrelTree.s, 14, 12, "fo-click", ["Tchic-tchic.", "L'ecureuil cache une noisette. Il oublie toujours ou.", "Il te regarde, la noisette entre les dents."]);
     var lg = put(log(), vwU * .35, 12, 26, 150); put(snail(), vwU * .35 + 6, 19.5, 11, 151, "fo-snail fo-click", ["Il avance. Lentement. Mais il avance.", "Un escargot. Il est presque arrive. Depuis hier."]);
     /* fin du monde : mur d'arbres epais (la cabane et le chemin du dirigeable viendront ici plus tard) */
-    for (x = N - 60; x < N; x += 14 + g() * 8) put(g() < .5 ? oak(Math.floor(g() * 999), PALS[Math.floor(g() * 3)]) : pine(Math.floor(g() * 999)), x, 4 + g() * 30, 64 * (1.1 + g() * .4), 5);
+    for (x = N - 60; x < N; x += 14 + g() * 8) put(g() < .5 ? oak(Math.floor(g() * 999), PALS[Math.floor(g() * 3)]) : pine(Math.floor(g() * 999)), x, 32 + g() * 14, 64 * (1.1 + g() * .4), 5);
+    /* le chemin du marais, tout a droite */
+    var mp = put('<div class="fo-sign" style="position:relative;cursor:pointer"><div class="fo-plank">Le marais →</div><div class="fo-post" style="height:' + Math.round(11 * u) + 'px"></div></div>', N - 40, 10, 34, 230, "fo-click");
+    var way = put('<svg viewBox="0 0 60 14" style="display:block;width:100%"><path d="M0 9L20 4H60V11H22L2 14Z" fill="#b08a58"/></svg>', N - 62, 6, 66, 6, "fo-click");
+    [mp, way].forEach(function (d) { d.addEventListener("click", function () { if (!noClick && window.__openMarais) window.__openMarais(); }); });
     /* ---- zone de gauche : le petit chemin du mongolfier ---- */
     var tw = Math.min(130, Math.max(110, vwU * .8)), tx0 = -tw - 4, ty0 = 16, hutWall = tx0 + tw * .17 - 15 - 14;
     for (x = -offU - 6; x < 4; x += 22 + g() * 26) { if (Math.abs(x - hutWall - 30) < 38) continue; var r3 = g(), tl3 = 46 + g() * 10; if (r3 < .55) put(oak(Math.floor(g() * 999), PALS[Math.floor(g() * 3)]), x, tl3, 64 * (.55 + g() * .2), 20, "fo-back-tree"); else if (r3 < .85) put(pine(Math.floor(g() * 999)), x, tl3, 48 * (.62 + g() * .2), 20, "fo-back-tree"); else put(birch(Math.floor(g() * 99)), x, tl3, 40 * (.65 + g() * .2), 20, "fo-back-tree"); }
@@ -699,6 +703,11 @@
     if (say) d.addEventListener("click", function (e) { if (noClick) return; e.stopPropagation(); saySmall(d, say, el.foFn); });
     return d;
   }
+  /* un champignon dessine, h = hauteur voulue ; maison = avec porte et fenetre */
+  function fchamp(n, xu, yu, h, cls, say, maison) {
+    var C = window.YYChampi, w = h * C.ratio(n);
+    return fput(C.html(n, maison ? C.porte(n) : ""), xu - w / 2, yu, w, cls, say);
+  }
   function fsign(txt, xu, yu, h) { return fput('<div class="fo-sign" style="position:relative"><div class="fo-plank">' + txt + '</div><div class="fo-post" style="height:' + Math.round((h || 10) * FW.u) + 'px"></div></div>', xu, yu, 20, "", ["Fungan. Une ville qui pousse un peu plus chaque nuit."]); }
   function buildFungan() {
     var vw = innerWidth, vh = innerHeight, u = vh / 200, N = 1560, Wpx = Math.round(N * u), g = rng(7077), i, x;
@@ -712,11 +721,14 @@
     var sb = fput(balloonRed(BAL_SPECIAL), 22, 21, 44, "fo-click fo-idle"); sb.addEventListener("click", function () { if (!noClick) leaveFungan(); });
     fsign("Port · depart foret", 78, 8);
     /* la grande porte */
-    fput(mgate(), 118, 14, 104, "", ["La porte de Fungan : un champignon rouge, un champignon violet, et une poutre entre les deux."]);
+    var porte = ["La porte de Fungan : un champignon rouge, un champignon violet, et une poutre entre les deux."];
+    fchamp(10, 136, 14, 100, "", porte); fchamp(33, 206, 14, 92, "", porte);
+    fsign("Fungan", 171, 14, 26);
     /* quartier des maisons */
     var Hq = ["Une maison en forme de champignon. Quelle surprise.", "La fumee de la cheminee sent la foret mouillee.", "Un panneau : « Prie de ne pas cueillir les voisins. »", "Les fenetres brillent meme en plein jour. Ici, c'est normal.", "On entend quelqu'un ronfler a l'interieur. Doucement, comme un champignon."];
-    for (i = 0, x = 250; x < 640; i++, x += 56) { var c = CAPS[i % CAPS.length]; fput(mhouse(c[0], c[1], c[2]), x, 22 + (i % 2) * 3, 46 + (i % 3) * 5, "fo-click", Hq); }
-    for (i = 0, x = 276; x < 640; i++, x += 74) { var c2 = CAPS[(i + 2) % CAPS.length]; fput(mhouse(c2[0], c2[1], c2[2]), x, 44, 34, "", Hq); }
+    var MAISONS = [25, 38, 14, 43, 49, 16, 52], FOND = [2, 46, 11, 37, 24];
+    for (i = 0, x = 276; x < 640; i++, x += 56) fchamp(MAISONS[i % MAISONS.length], x, 22 + (i % 2) * 3, 58 + (i % 3) * 7, "fo-click", Hq, true);
+    for (i = 0, x = 300; x < 640; i++, x += 74) fchamp(FOND[i % FOND.length], x, 46, 44, "", Hq);
     for (x = 236; x < 1400; x += 64) fput(mlamp(), x, 10, 7, "fo-glow");
     fsign("Quartier des Cepes", 262, 8);
     /* le marche aux spores */
@@ -725,13 +737,13 @@
     for (i = 0, x = 680; i < 4; i++, x += 62) { var c3 = CAPS[(i * 2 + 1) % CAPS.length]; fput(mstall(c3[0], c3[1]), x, 18, 44, "fo-click", SQ); }
     fsign("Marche aux spores", 700, 8);
     /* la Grand'Place */
-    fput(mmonument(), 960, 16, 80, "fo-click fo-glow", ["« A la gloire du Premier Champignon, ne sous la pluie, il y a tres longtemps. » (Personne ne sait quand.)", "Le monument brille un peu plus quand on le regarde. Ou c'est une impression."]);
+    fchamp(32, 1000, 16, 104, "fo-click fo-glow", ["« A la gloire du Premier Champignon, ne sous la pluie, il y a tres longtemps. » (Personne ne sait quand.)", "Le monument brille un peu plus quand on le regarde. Ou c'est une impression."]);
     fsign("Grand'Place", 986, 6);
     /* tours */
     var T = [["Mairie", 1100, CAPS[0], "Mairie de Fungan. Ouverte du lundi au jeudi. Fermee le vendredi, parce que le maire pousse."], ["Bibliotheque mycologique", 1170, CAPS[2], "Des milliers de livres sur les champignons. Les plus vieux sont couverts de moisissure : c'est voulu."], ["Tour des spores", 1240, CAPS[3], "On y fabrique les spores de la ville. Silence : ca germe."]];
-    T.forEach(function (t, k) { fput(mtower(t[2][0], t[2][1], t[2][2]), t[1], 24 + k * 2, 38 + k * 2, "fo-click", t[3]); fsign(t[0], t[1] + 2, 6 + k * 2, 8); });
+    T.forEach(function (t, k) { fchamp([8, 23, 47][k], t[1] + 19, 24 + k * 2, 120 + k * 6, "fo-click", t[3], true); fsign(t[0], t[1] + 2, 6 + k * 2, 8); });
     /* taverne */
-    fput(mhouse("#e8a030", "#b07018", "#ffd88a"), 1330, 22, 74, "fo-click", ["La Taverne du Cepe. On y sert de la rosee fermentee, au chapeau.", "De la musique en sort, et une odeur de pain aux spores."]);
+    fchamp(41, 1367, 22, 76, "fo-click", ["La Taverne du Cepe. On y sert de la rosee fermentee, au chapeau.", "De la musique en sort, et une odeur de pain aux spores."], true);
     fsign("Taverne du Cepe", 1348, 8);
     /* chantier : la suite viendra */
     var bar = fput(mbarrier(), 1450, 12, 60, "fo-click", ["Quartier en construction. La suite de Fungan arrive bientot."]);
@@ -743,7 +755,7 @@
     });
     var gk = CAPS[0]; fput(mfolk("#3b6fb8", "#243a8a", "#ffd24a"), 150, 10, 16, "fo-click", ["Gardien du port : « Bienvenue ! Les montgolfieres speciales partent de ce ponton. »"]);
     /* fond : arbres-champignons geants au bout du monde */
-    for (x = N - 60; x < N; x += 18) { var cc = CAPS[Math.floor(g() * CAPS.length)]; fput(mhouse(cc[0], cc[1], cc[2]), x, 6 + g() * 20, 54 + g() * 20, ""); }
+    for (i = 0, x = N - 60; x < N; i++, x += 18) fchamp([30, 4, 31, 42][i % 4], x, 6 + g() * 20, 70 + g() * 26, "");
     /* spores qui flottent */
     var fx = q("foFnFx"); fx.innerHTML = "";
     for (i = 0; i < 30; i++) { var f = document.createElement("div"); f.className = "fo-ff"; f.style.cssText = "left:" + (g() * 100) + "%;top:" + (20 + g() * 70) + "%;animation-duration:" + (3 + g() * 5) + "s;animation-delay:-" + (g() * 5) + "s"; fx.appendChild(f); }

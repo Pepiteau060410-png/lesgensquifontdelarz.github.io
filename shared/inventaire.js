@@ -12,7 +12,7 @@
   var D = document, KEY = "yyInv", SLOTS = 16, STACK = 32;
   /* ---------- objets ---------- */
   var RES = {
-    bois: { n: "Bois", sell: 1 }, pierre: { n: "Pierre", sell: 1 }, charbon: { n: "Charbon", sell: 2 }, sucre: { n: "Sucre (cristaux)", sell: 2 },
+    bois: { n: "Bois", sell: 1 }, champignon: { n: "Champignon", sell: 2 }, pierre: { n: "Pierre", sell: 1 }, charbon: { n: "Charbon", sell: 2 }, sucre: { n: "Sucre (cristaux)", sell: 2 },
     fer: { n: "Minerai de fer", sell: 4 }, or: { n: "Minerai d'or", sell: 8 }, diamant: { n: "Diamant", sell: 20 }, yoleyolite: { n: "Yoleyolite", sell: 40 }
   };
   var CROPS = { carotte: ["Carotte", 3, "#ff8a1e", 2], ble: ["Blé", 3, "#e8c040", 3], tomate: ["Tomate", 5, "#d9362b", 5], fraise: ["Fraise", 7, "#ff4a6a", 8], citrouille: ["Citrouille", 18, "#f08a20", 14], baie_yole: ["Baie yoleyole", 45, "#7a3aa8", 40] };
@@ -31,7 +31,8 @@
     function R(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
     function rock(base, dark, specks, sc) { R(2, 4, 12, 9, dark); R(3, 3, 10, 9, base); R(4, 3, 8, 1, "#ffffff22"); R(3, 11, 10, 1, "#00000030"); (specks || []).forEach(function (p) { R(p[0], p[1], sc || 2, sc || 2, p[2]); }); }
     var HC = ["", "#a8733f", "#8a8a94", "#d8dae2", "#6af0ff", "#ff6ac8"];
-    if (id === "bois") { R(2, 5, 12, 7, "#6b4423"); R(2, 5, 12, 2, "#8a5a31"); R(1, 5, 2, 7, "#c4965a"); R(2, 6, 1, 5, "#8a5a31"); R(13, 5, 2, 7, "#a8733f"); R(14, 7, 1, 3, "#6b4423"); R(5, 8, 7, 1, "#4a2e17"); }
+    if (id === "champignon") { R(7, 8, 3, 6, "#e8dcc0"); R(3, 5, 11, 4, "#c8402e"); R(5, 3, 7, 2, "#c8402e"); R(5, 5, 2, 2, "#fff"); R(10, 6, 2, 1, "#fff"); }
+    else if (id === "bois") { R(2, 5, 12, 7, "#6b4423"); R(2, 5, 12, 2, "#8a5a31"); R(1, 5, 2, 7, "#c4965a"); R(2, 6, 1, 5, "#8a5a31"); R(13, 5, 2, 7, "#a8733f"); R(14, 7, 1, 3, "#6b4423"); R(5, 8, 7, 1, "#4a2e17"); }
     else if (id === "pierre") rock("#8a8a94", "#5a5a64", [[5, 5, "#a8a8b2"], [9, 8, "#6a6a74"]], 2);
     else if (id === "charbon") rock("#6a6a74", "#3a3a44", [[5, 5, "#111"], [9, 6, "#111"], [6, 9, "#161616"], [10, 9, "#111"]], 2);
     else if (id === "fer") rock("#8a8a94", "#5a5a64", [[5, 5, "#d8a070"], [9, 6, "#c88a58"], [6, 9, "#e0b080"], [10, 9, "#d8a070"]], 2);
