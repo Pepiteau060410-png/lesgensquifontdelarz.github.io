@@ -6,6 +6,12 @@
   "use strict";
   if (window.YYNet3D) return;
   var HOST_ID = "yoleyole3d-monde-lobby-v1", MAX = 14, STALE = 9000;
+  /* couche reseau commune (serveurs de rencontre, STUN, nouvelles tentatives) : voir shared/reseau-peer.js */
+  var PK = window.YYPeerNet || null;
+  function nouveauPeer(id) { return PK ? PK.create(id) : (id ? new Peer(id) : new Peer()); }
+  function attendre() { return PK ? PK.delay() : 5000 + Math.random() * 2000; }
+  function signaler(err) { if (PK) PK.report(err); }
+  function reussi() { if (PK) PK.ok(); }
   var MPCOL = [0xff4a5a, 0x4ab0ff, 0xffd24a, 0xb06aff, 0x4aff9a, 0xff8a3a, 0xff6ac8, 0x7affea, 0xffffff, 0x2b2b3a, 0x8a5a31, 0x78cc58], SKIN = [0xf0c8a0, 0xffe0c8, 0xd9a066, 0x8d5524, 0x78cc58, 0xb8a0e8];
   var api = null, T = null, peer = null, role = "solo", conns = {}, hostConn = null, others = {}, retryT = 0, me = { id: null, name: "Voyageur-" + Math.floor(1000 + Math.random() * 9000), col: MPCOL[0], skin: 0, look: [0, 0, 0, 0, 0] }, homes = {}, myHome = "", visit = null, pill = null, started = false, lastPos = null;
   try { var pr = JSON.parse(localStorage.getItem("yyMpProfile") || "null"); if (pr && typeof pr === "object") { if (pr.n) me.name = String(pr.n).replace(/[\u0000-\u001f<>]/g, "").slice(0, 16); me.col = MPCOL[(pr.c | 0) % MPCOL.length] || MPCOL[0]; me.skin = Math.max(0, Math.min(5, pr.s | 0)); me.look = [pr.hr | 0, pr.hc | 0, pr.ey | 0, pr.ec | 0, pr.ac | 0]; } } catch (e) {}
@@ -47,25 +53,30 @@
   function mePos() { var p = api.camera.position; return { x: +p.x.toFixed(2), y: +(p.y - 1.7).toFixed(2), z: +p.z.toFixed(2), yaw: +api.getYaw().toFixed(3), zn: api.getZone() }; }
   function tryHost() {
     clearTimeout(retryT); destroy(); clearAll(); var pr, settled = false;
-    try { pr = new Peer(HOST_ID); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
+    try { pr = nouveauPeer(HOST_ID); } catch (e) { retryT = setTimeout(tryHost, PK ? PK.delay() : 5000); return; }
     peer = pr; role = "solo"; stat();
-    pr.on("open", function () { settled = true; role = "host"; me.id = HOST_ID; stat(); homes[HOST_ID] = { n: me.name, h: myHome }; });
+    pr.on("open", function () { settled = true; role = "host"; me.id = HOST_ID; stat(); reussi(); homes[HOST_ID] = { n: me.name, h: myHome }; });
     pr.on("connection", onClient);
-    pr.on("disconnected", function () { if (settled && !pr.destroyed) { try { pr.reconnect(); } catch (e) {} } });
-    pr.on("error", function (err) { if (settled) return; settled = true; if (err && err.type === "unavailable-id") retryT = setTimeout(join, 100 + Math.random() * 400); else retryT = setTimeout(tryHost, 5000 + Math.random() * 2000); });
+    pr.on("disconnected", function () { if (settled && !pr.destroyed) setTimeout(function () { if (!pr.destroyed && pr.disconnected) { try { pr.reconnect(); } catch (e) {} } }, 1500); });
+    pr.on("error", function (err) {
+      signaler(err);
+      if (settled) return; settled = true;
+      if (err && err.type === "unavailable-id") retryT = setTimeout(join, 100 + Math.random() * 400);
+      else retryT = setTimeout(tryHost, attendre());
+    });
   }
   function join() {
     destroy(); clearAll(); var pr, done = false, c;
-    try { pr = new Peer(); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
-    peer = pr; function fail(d) { if (done) return; done = true; role = "solo"; stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : 600 + Math.random() * 1400); }
+    try { pr = nouveauPeer(); } catch (e) { retryT = setTimeout(tryHost, PK ? PK.delay() : 5000); return; }
+    peer = pr; function fail(d) { if (done) return; done = true; role = "solo"; stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : attendre()); }
     pr.on("open", function (id) {
-      me.id = id; c = pr.connect(HOST_ID, { reliable: true }); var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
+      me.id = id; reussi(); c = pr.connect(HOST_ID, { reliable: true }); var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
       c.on("open", function () { clearTimeout(to); role = "client"; hostConn = c; send(c, { t: "hi", name: me.name, col: me.col, skin: me.skin, look: me.look }); if (myHome) send(c, { t: "hput", h: myHome }); stat(); });
       c.on("data", function (d) { onHostData(d); });
       function lost() { if (role === "client") { role = "solo"; clearAll(); stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, 200 + Math.random() * 1300); } else fail(); }
       c.on("close", lost); c.on("error", lost);
     });
-    pr.on("error", function (err) { if (err && err.type === "peer-unavailable") fail(); else if (!hostConn) fail(3000); });
+    pr.on("error", function (err) { signaler(err); if (err && err.type === "peer-unavailable") fail(); else if (!hostConn) fail(attendre()); });
   }
   function onClient(c) {
     if (Object.keys(conns).length >= MAX) { c.on("open", function () { c.close(); }); return; }
@@ -131,7 +142,8 @@
   /* ---------- interface ---------- */
   function stat() {
     if (!pill) return; var n = Object.keys(others).length + 1;
-    pill.textContent = role === "solo" ? "👥 connexion…" : "👥 " + n + " joueur" + (n > 1 ? "s" : "") + (role === "host" ? " · relais" : "");
+    var r = role === "solo" && PK ? PK.souci() || PK.describe(PK.lastError()) : "";
+    pill.textContent = role === "solo" ? "👥 connexion…" + (r ? " (" + r + ")" : "") : "👥 " + n + " joueur" + (n > 1 ? "s" : "") + (role === "host" ? " · relais" : "");
   }
   function list() {
     var zn = api.getZone(), zl = { forest: "la forêt", art: "Articleland", hub: "le hub d'Armalde", port: "le port", isle: "l'île", museum: "le musée", cave: "la grotte" }, btns = [], ids = Object.keys(others).slice(0, 5), txt = [me.name + " (toi) : " + (zl[zn] || zn)];
@@ -143,6 +155,8 @@
     if (typeof Peer === "undefined") { return; }
     pill = document.createElement("button"); pill.type = "button"; pill.style.cssText = "position:fixed;right:10px;top:8px;z-index:40;padding:6px 10px;background:#f4efe3;border:3px solid #111;box-shadow:3px 3px 0 #111;color:#2b1d14;font:700 13px 'Courier New',monospace;cursor:pointer"; pill.onclick = list; document.body.appendChild(pill);
     requestAnimationFrame(frame); stat(); tryHost();
+    /* telephone : quand l'ecran se rallume ou que le reseau revient, on retente tout de suite */
+    if (PK) PK.resume(function () { if (role === "solo" || !peer || peer.destroyed || peer.disconnected) tryHost(); });
   }
   window.addEventListener("beforeunload", destroy);
   window.YYNet3D = { start: start, visit: visitHouse, players: function () { return Object.keys(others).map(function (k) { return { id: k, name: others[k].name, zone: others[k].zone }; }); }, list: function () { if (started) list(); } };

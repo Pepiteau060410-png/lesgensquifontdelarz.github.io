@@ -12,3 +12,24 @@ shared/affichage.js   pas de zoom, pas de mode sombre force
 shared/sauvegarde.js  sauvegarde exporter/importer : touche P
 
 shared/avatar.js : contient aussi les listes cheveux / yeux / accessoires du styliste (LOOK)
+
+--- MULTIJOUEUR : reseau (PeerJS) ---
+shared/reseau-peer.js   couche commune PeerJS : choix du serveur de signalement,
+                        bascule automatique vers un serveur de secours,
+                        temporisation entre les essais, reprise apres mise en
+                        veille du telephone, messages d'erreur en francais.
+                        Charge AVANT reseau3d.js, multijoueur.js et
+                        js/32-curseurs-partages.js (voir les balises script).
+
+  Serveurs essayes dans l'ordre : 0.peerjs.com puis
+  dechess-org-peerjs.vercel.app (serveur de secours, meme protocole).
+  Apres 2 echecs reseau, on passe au serveur suivant ; le choix est garde
+  pour l'onglet en cours (sessionStorage "yyPeerSrv").
+
+  Deux reglages facultatifs, a placer dans une balise script AVANT
+  shared/reseau-peer.js :
+    window.__yyPeerServers = [{host:"mon.serveur.fr", port:443, path:"/", secure:true, key:"peerjs"}];
+    window.__YY_TURN = [{urls:"turn:mon-turn.fr:3478", username:"u", credential:"p"}];
+
+  Le multijoueur exige https (ou localhost) : en file:// le jeu affiche un
+  message clair au lieu d'une erreur "network".

@@ -3,6 +3,10 @@
   "use strict";
   if (window.__yyCursors || typeof Peer === "undefined") return;
   var HOST_ID = "articleland-curseurs-lobby-v2", MAX = 20, SEND_MS = 100, STALE_MS = 6000;
+  /* couche reseau commune (serveurs de rencontre, STUN, nouvelles tentatives) : voir shared/reseau-peer.js */
+  var PK = window.YYPeerNet || null;
+  function nouveauPeer(id) { return PK ? PK.create(id) : (id ? new Peer(id) : new Peer()); }
+  function attendre() { return PK ? PK.delay() : 5000 + Math.random() * 2000; }
   var me = { id: null, cx: -1, cy: -1, name: "", col: 0, touched: false };
   var peer = null, role = "solo", conns = {}, hostConn = null, others = {}, retryT = null;
 
@@ -65,23 +69,24 @@
   function tryHost() {
     clearTimeout(retryT); destroyPeer(); clearAll();
     var pr, settled = false;
-    try { pr = new Peer(HOST_ID); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
+    try { pr = nouveauPeer(HOST_ID); } catch (e) { retryT = setTimeout(tryHost, PK ? PK.delay() : 5000); return; }
     peer = pr; role = "solo";
-    pr.on("open", function () { settled = true; role = "host"; me.id = HOST_ID; });
+    pr.on("open", function () { settled = true; role = "host"; me.id = HOST_ID; if (PK) PK.ok(); });
     pr.on("connection", onClient);
-    pr.on("disconnected", function () { if (settled && !pr.destroyed) { try { pr.reconnect(); } catch (e) {} } });
+    pr.on("disconnected", function () { if (settled && !pr.destroyed) setTimeout(function () { if (!pr.destroyed && pr.disconnected) { try { pr.reconnect(); } catch (e) {} } }, 1500); });
     pr.on("error", function (err) {
+      if (PK) PK.report(err);
       if (settled) return; settled = true;
       if (err && err.type === "unavailable-id") retryT = setTimeout(join, 100 + Math.random() * 400);
-      else retryT = setTimeout(tryHost, 5000 + Math.random() * 2000);
+      else retryT = setTimeout(tryHost, attendre());
     });
   }
   function join() {
     destroyPeer(); clearAll();
     var pr, done = false, c;
-    try { pr = new Peer(); } catch (e) { retryT = setTimeout(tryHost, 5000); return; }
+    try { pr = nouveauPeer(); } catch (e) { retryT = setTimeout(tryHost, PK ? PK.delay() : 5000); return; }
     peer = pr;
-    function fail(d) { if (done) return; done = true; role = "solo"; clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : 600 + Math.random() * 1400); }
+    function fail(d) { if (done) return; done = true; role = "solo"; clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : attendre()); }
     pr.on("open", function (id) {
       me.id = id; c = pr.connect(HOST_ID, { reliable: false });
       var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
@@ -95,7 +100,7 @@
       function lost() { if (role === "client") { role = "solo"; clearAll(); clearTimeout(retryT); retryT = setTimeout(tryHost, 200 + Math.random() * 1300); } else fail(); }
       c.on("close", lost); c.on("error", lost);
     });
-    pr.on("error", function (err) { if (err && err.type === "peer-unavailable") fail(); else if (!hostConn) fail(3000); });
+    pr.on("error", function (err) { if (PK) PK.report(err); if (err && err.type === "peer-unavailable") fail(); else if (!hostConn) fail(attendre()); });
   }
   function onClient(c) {
     if (Object.keys(conns).length >= MAX) { c.on("open", function () { c.close(); }); return; }
@@ -121,4 +126,6 @@
 
   window.__yyCursors = { role: function () { return role; }, count: function () { return Object.keys(others).length; } };
   tryHost();
+  /* telephone : ecran rallume ou reseau retrouve -> on retente tout de suite */
+  if (PK) PK.resume(function () { if (role === "solo" || !peer || peer.destroyed || peer.disconnected) tryHost(); });
 })();
