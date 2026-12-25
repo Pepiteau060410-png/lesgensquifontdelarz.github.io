@@ -14,21 +14,30 @@ shared/sauvegarde.js  sauvegarde exporter/importer : touche P
 shared/avatar.js : contient aussi les listes cheveux / yeux / accessoires du styliste (LOOK)
 
 --- MULTIJOUEUR : reseau (PeerJS) ---
-shared/reseau-peer.js   couche commune PeerJS : choix du serveur de signalement,
-                        bascule automatique vers un serveur de secours,
+shared/reseau-peer.js   couche commune PeerJS : reglage du serveur de rencontre,
                         temporisation entre les essais, reprise apres mise en
                         veille du telephone, messages d'erreur en francais.
                         Charge AVANT reseau3d.js, multijoueur.js et
                         js/32-curseurs-partages.js (voir les balises script).
 
-  Serveurs essayes dans l'ordre : 0.peerjs.com puis
-  dechess-org-peerjs.vercel.app (serveur de secours, meme protocole).
-  Apres 2 echecs reseau, on passe au serveur suivant ; le choix est garde
-  pour l'onglet en cours (sessionStorage "yyPeerSrv").
+  REGLE IMPORTANTE : tout le monde doit passer par le MEME serveur de
+  rencontre. Deux joueurs sur deux serveurs differents ne peuvent pas se
+  voir : chacun reserve l'identifiant d'hote de son cote, se croit seul et
+  le jeu ne fait aucune rencontre. C'est pour cela que le jeu ne change
+  jamais de serveur tout seul.
 
-  Deux reglages facultatifs, a placer dans une balise script AVANT
-  shared/reseau-peer.js :
-    window.__yyPeerServers = [{host:"mon.serveur.fr", port:443, path:"/", secure:true, key:"peerjs"}];
+  Par defaut : 0.peerjs.com (le serveur public de PeerJS).
+
+  Pour utiliser un autre serveur (valable pour TOUS les joueurs d'un coup),
+  ajouter avant la balise shared/reseau-peer.js, dans les 3 pages
+  (index.html, 3d/index.html, multijoueur/index.html) :
+    <script>window.__yyPeerServers=[{host:"dechess-org-peerjs.vercel.app",port:443,path:"/",secure:true,key:"peerjs"}];</script>
+
+  Serveur de secours deja teste, meme protocole PeerJS :
+  dechess-org-peerjs.vercel.app (a mettre a la place de 0.peerjs.com
+  ci-dessus, pour tout le monde, si 0.peerjs.com ne repond pas).
+
+  Serveurs TURN en plus (facultatif), meme endroit :
     window.__YY_TURN = [{urls:"turn:mon-turn.fr:3478", username:"u", credential:"p"}];
 
   Le multijoueur exige https (ou localhost) : en file:// le jeu affiche un

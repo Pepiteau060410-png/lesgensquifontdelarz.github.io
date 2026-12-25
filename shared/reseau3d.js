@@ -142,7 +142,7 @@
   /* ---------- interface ---------- */
   function stat() {
     if (!pill) return; var n = Object.keys(others).length + 1;
-    var r = role === "solo" && PK ? PK.souci() || PK.describe(PK.lastError()) : "";
+    var r = role === "solo" && PK ? PK.souci() || (PK.grave(PK.lastError()) ? PK.describe(PK.lastError()) : "") : "";
     pill.textContent = role === "solo" ? "👥 connexion…" + (r ? " (" + r + ")" : "") : "👥 " + n + " joueur" + (n > 1 ? "s" : "") + (role === "host" ? " · relais" : "");
   }
   function list() {

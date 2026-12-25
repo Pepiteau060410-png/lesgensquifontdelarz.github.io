@@ -7,7 +7,8 @@
    mobiles (CGNAT des operateurs, proxys d'application, ecran verrouille)
    coupent la connexion. Resultat : erreur PeerJS de type "network".
    Ici on centralise :
-     - la configuration du serveur de rencontre (+ un serveur de secours),
+     - la configuration du serveur de rencontre (un seul, le meme pour
+       tous les joueurs : c'est ce qui permet de se retrouver),
      - des serveurs STUN fiables (le TURN par defaut de PeerJS est mort :
        turn:eu-0.turn.peerjs.com / us-0.turn.peerjs.com ne repondent plus,
        il faisait perdre de precieuses secondes a la connexion),
@@ -30,9 +31,12 @@
   if (window.YYPeerNet) return;
 
   var CLOUD = { host: "0.peerjs.com", port: 443, path: "/", secure: true, key: "peerjs", nom: "PeerJS" };
-  /* serveur de secours : meme protocole PeerJS, teste et joignable (voir LISEZMOI).
-     Il ne sert QUE si le serveur principal enchaine les echecs reseau. */
-  var SECOURS = [{ host: "dechess-org-peerjs.vercel.app", port: 443, path: "/", secure: true, key: "peerjs", nom: "secours" }];
+  /* IMPORTANT : un seul serveur de rencontre, et le meme pour tout le monde.
+     Deux joueurs qui ne passent pas par le meme serveur ne peuvent pas se
+     voir : chacun reserve l'identifiant d'hote de son cote et se croit seul
+     au monde ("serveur injoignable, je deviens hote"). On ne bascule donc
+     jamais tout seul vers un autre serveur. Le choix se fait pour tout le
+     site, dans la page HTML (window.__yyPeerServers), donc pareil pour tous. */
 
   var STUN = [
     "stun:stun.l.google.com:19302",
@@ -41,17 +45,26 @@
     "stun:stun3.l.google.com:19302"
   ];
 
-  function listeServeurs() {
-    var l = [];
-    if (Array.isArray(window.__yyPeerServers) && window.__yyPeerServers.length) l = l.concat(window.__yyPeerServers);
-    return l.concat([CLOUD], SECOURS);
+  /* reglage du site (facultatif) : une seule adresse, la meme pour tous */
+  function choisi() {
+    var l = window.__yyPeerServers;
+    if (Array.isArray(l) && l.length && l[0] && l[0].host) {
+      var v = l[0];
+      return {
+        host: v.host,
+        port: v.port || 443,
+        path: v.path == null ? "/" : v.path,
+        secure: v.secure !== false,
+        key: v.key || "peerjs",
+        nom: v.nom || v.host
+      };
+    }
+    return CLOUD;
   }
 
-  var idx = 0, essais = 0, echecs = 0, dernier = null, fatal = null, dernierOk = 0;
-  try { var s = parseInt(sessionStorage.getItem("yyPeerSrv"), 10); if (!isNaN(s) && s > 0) idx = s; } catch (e) {}
-  if (idx >= listeServeurs().length) idx = 0;
+  var essais = 0, echecs = 0, dernier = null, fatal = null, dernierOk = 0;
 
-  function courant() { var l = listeServeurs(); if (idx >= l.length) idx = 0; return l[idx]; }
+  function courant() { return choisi(); }
 
   function glace() {
     var l = [{ urls: STUN }];
@@ -66,7 +79,8 @@
     return id ? new Peer(id, o) : new Peer(o);
   }
 
-  /* echec reseau du serveur de rencontre : on change de serveur au 2e d'affilee */
+  /* On note l'erreur pour l'affichage et pour espacer les essais.
+     On ne change JAMAIS de serveur ici : voir le commentaire plus haut. */
   var RESEAU = { network: 1, "socket-error": 1, "socket-closed": 1, "server-error": 1, "ssl-unavailable": 1, disconnected: 1 };
   function report(err) {
     if (!err) return;
@@ -74,23 +88,12 @@
     if (!t) return;
     dernier = t;
     if (t === "browser-incompatible" || t === "ssl-unavailable" || t === "invalid-id" || t === "invalid-key") fatal = t;
-    if (t === "unavailable-id" || t === "peer-unavailable" || t === "webrtc") return;
     if (!RESEAU[t]) return;
     echecs++;
-    if (echecs >= 2) {
-      echecs = 0; essais = 0;
-      var l = listeServeurs();
-      if (l.length > 1) {
-        idx = (idx + 1) % l.length;
-        dernier = t;
-        try { sessionStorage.setItem("yyPeerSrv", String(idx)); } catch (e) {}
-      }
-    }
   }
 
   function ok() {
     essais = 0; echecs = 0; fatal = null; dernierOk = Date.now();
-    try { sessionStorage.setItem("yyPeerSrv", String(idx)); } catch (e) {}
   }
 
   /* attente avant nouvelle tentative : 1,2 s -> 2,4 s -> 4,8 s -> 9,6 s -> 19,2 s (max 20 s) */
@@ -101,7 +104,7 @@
   }
 
   var TEXTES = {
-    network: "serveur de rencontre injoignable (reseau)",
+    network: "serveur de rencontre injoignable, nouvelle tentative en cours",
     "socket-error": "connexion au serveur interrompue",
     "socket-closed": "connexion au serveur fermee",
     "server-error": "serveur de rencontre en erreur",
@@ -115,6 +118,13 @@
     disconnected: "deconnecte du serveur"
   };
   function describe(t) { return t ? (TEXTES[t] || String(t)) : ""; }
+
+  /* erreurs qui ne sont pas des pannes : "identifiant deja pris" veut dire
+     qu'un hote est deja la (on va le rejoindre), "hote introuvable" est un
+     essai normal avant que l'hote arrive. On ne les affiche pas comme une
+     panne reseau. */
+  var DISCRET = { "unavailable-id": 1, "peer-unavailable": 1 };
+  function grave(t) { return !!t && !DISCRET[t]; }
 
   /* environnements ou le multijoueur ne peut pas marcher : on le dit clairement */
   function souci() {
@@ -143,7 +153,7 @@
     var v = courant();
     return {
       serveur: v.host,
-      secours: idx > 0,
+      echecs: echecs,
       dernier: dernier,
       texte: describe(dernier),
       essais: essais,
@@ -160,6 +170,7 @@
     ok: ok,
     delay: delay,
     describe: describe,
+    grave: grave,
     resume: resume,
     souci: souci,
     info: info,

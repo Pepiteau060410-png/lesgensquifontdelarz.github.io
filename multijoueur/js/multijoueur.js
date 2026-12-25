@@ -657,7 +657,7 @@
     if (MP.role === "host") t = "MULTI · hôte · " + n + " joueur" + (n > 1 ? "s" : "");
     else if (MP.role === "client") t = "MULTI · connecté · " + n + " joueur" + (n > 1 ? "s" : "");
     else t = MP.on ? "MULTI · connexion…" : "SOLO";
-    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (MP.err && MP.role === "solo" ? " · reseau: " + (PK ? PK.describe(MP.err) : MP.err) : ""));
+    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (MP.err && MP.role === "solo" && (!PK || PK.grave(MP.err)) ? " · reseau: " + (PK ? PK.describe(MP.err) : MP.err) : ""));
   }
   var _fin = finale;
   finale = function () { _fin(); mpSendFx(); };
