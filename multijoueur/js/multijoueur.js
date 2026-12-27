@@ -677,6 +677,8 @@
     var cause = "";
     if (MP.role === "solo" && MP.cause) cause = " · reseau: " + (PK ? PK.describe(MP.cause) : MP.cause);
     else if (MP.err && MP.role === "solo" && (!PK || PK.grave(MP.err) || MP.essais >= 3)) cause = " · " + (PK ? PK.describe(MP.err) : MP.err) + (MP.essais >= 2 ? " (essai " + (MP.essais + 1) + ")" : "");
+    /* tentative en cours : numero et etat ICE, detail apres un echec */
+    if (MP.on && MP.role === "solo" && MP.num) cause = " · essai " + MP.num + (MP.diag ? " (ice " + MP.diag.etatIce + ")" : "") + cause + (MP.detail ? " · " + MP.detail : "");
     mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (alerte ? " · " + alerte : "") + cause);
   }
   var _fin = finale;
@@ -767,6 +769,7 @@
   function mpTryHost() {
     clearTimeout(MP.retryT); mpDestroyPeer(); mpClearAll();
     var pr, settled = false, garde;
+    MP.err = null; MP.cause = null; MP.detail = ""; MP.diag = null; MP.num = (MP.num || 0) + 1;
     try { pr = nouveauPeer(HOST_ID); } catch (e) { MP.retryT = setTimeout(mpTryHost, PK ? PK.delay() : 4000); return; }
     MP.peer = pr; MP.role = "solo"; mpStatus();
     /* garde-fou : si le serveur de rencontre ne repond ni par un succes ni par
@@ -777,7 +780,7 @@
       try { pr.destroy(); } catch (e) {}
       MP.retryT = setTimeout(mpTryHost, attendre());
     }, 25000);
-    pr.on("open", function () { settled = true; clearTimeout(garde); MP.err = null; MP.cause = null; MP.essais = 0; MP.role = "host"; MP.me = HOST_ID; reussi(); mpStatus(); rtx("Vous êtes l'hôte de la partie"); });
+    pr.on("open", function () { settled = true; clearTimeout(garde); MP.num = 0; MP.err = null; MP.cause = null; MP.essais = 0; MP.role = "host"; MP.me = HOST_ID; reussi(); mpStatus(); rtx("Vous êtes l'hôte de la partie"); });
     pr.on("connection", mpOnClient);
     pr.on("disconnected", function () { if (settled && !pr.destroyed) setTimeout(function () { if (!pr.destroyed && pr.disconnected) { try { pr.reconnect(); } catch (e) {} } }, 1500); });
     pr.on("error", function (err) {
@@ -792,17 +795,28 @@
     mpDestroyPeer(); mpClearAll(); var pr, done = false, c, garde;
     try { pr = nouveauPeer(); } catch (e) { MP.retryT = setTimeout(mpTryHost, PK ? PK.delay() : 4000); return; }
     MP.peer = pr; MP.role = "solo"; MP.err = null; mpStatus();
-    var ouvert = false;
+    var ouvert = false, diag = null;
     function fail(delay) {
       if (done) return; done = true; clearTimeout(garde);
-      /* le serveur de rencontre a repondu mais le lien direct n'a pas pu
-         s'etablir : on le dit, au lieu de laisser "connexion..." sans fin */
-      if (ouvert && !MP.err) { MP.err = "webrtc"; signaler({ type: "webrtc" }); }
+      /* Deux echecs tres differents se ressemblaient :
+         - l'hote ne repond pas du tout (aucune reponse a l'offre) : un ancien
+           onglet du site, reste ouvert ailleurs, garde l'identifiant sans
+           traiter les messages ;
+         - l'hote repond mais le lien direct ne passe pas (reseau ferme).
+         On regarde donc si une reponse est arrivee avant de conclure. */
+      var muet = false;
+      try {
+        var pc = c && c.peerConnection;
+        muet = !!(pc && !pc.remoteDescription && pc.signalingState === "have-local-offer");
+      } catch (e) { muet = false; }
+      if (muet) { MP.err = "hote-muet"; signaler({ type: "hote-muet" }); }
+      else if (ouvert && !MP.err) { MP.err = "webrtc"; signaler({ type: "webrtc" }); }
+      if (diag) MP.detail = diag.fin();
       MP.essais++; MP.role = "solo";
-      /* l'hote ne repond pas : au bout de quatre essais on change de salon,
-         au lieu de tourner indefiniment sur un hote muet */
-      MP.rate = (MP.rate || 0) + 1;
-      if (MP.rate >= 4) { hostSuivant(); rtx("Lobby precedent injoignable : bascule sur un autre salon"); }
+      /* hote muet : deux essais suffisent pour changer de salon ; lien direct
+         impossible : on insiste un peu plus avant de basculer */
+      MP.rate = (MP.rate || 0) + (muet ? 2 : 1);
+      if (MP.rate >= 4) { hostSuivant(); rtx(muet ? "Lobby precedent muet : bascule sur un autre salon" : "Lobby precedent injoignable : bascule sur un autre salon"); }
       mpStatus(); clearTimeout(MP.retryT); MP.retryT = setTimeout(mpTryHost, delay != null ? delay : attendre());
     }
     /* garde-fou : si le pair ne s'ouvre jamais (serveur muet, reseau qui
@@ -810,9 +824,10 @@
     garde = setTimeout(function () { if (!ouvert && !done) { MP.err = MP.err || "network"; fail(); } }, 25000);
     pr.on("open", function (id) {
       ouvert = true; clearTimeout(garde); MP.me = id; reussi(); c = pr.connect(HOST_ID, { reliable: true });
-      var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
+      if (PK && PK.suivre) { diag = MP.diag = PK.suivre(c, MP.num); try { if (c.peerConnection) c.peerConnection.addEventListener("iceconnectionstatechange", function () { if (!done) mpStatus(); }); } catch (e) {} }
+      var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 15000);   /* un relais peut etre plus long qu'un lien direct */
       c.on("open", function () {
-        clearTimeout(to); MP.err = null; MP.cause = null; MP.essais = 0; MP.role = "client"; MP.hostConn = c; MP.lastHostMsg = performance.now(); mpSafeSend(c, { t: "hi", name: MP.name, col: MP.col, st: MP.st }); mpStatus();
+        clearTimeout(to); if (diag) diag.ouvert(); MP.num = 0; MP.detail = ""; MP.err = null; MP.cause = null; MP.essais = 0; MP.role = "client"; MP.hostConn = c; MP.lastHostMsg = performance.now(); mpSafeSend(c, { t: "hi", name: MP.name, col: MP.col, st: MP.st }); mpStatus();
       });
       c.on("data", function (d) { MP.lastHostMsg = performance.now(); mpOnHostData(d); });
       c.on("close", function () { if (MP.role === "client") mpHostLost(); else fail(); });

@@ -438,3 +438,13 @@ js/38-gazette-yoleyole.js
     avec une lampe achetee au Grand Marche. Tout est forcable depuis le menu
     debug.
     Fichiers : shared/meteo.js, shared/inventaire.js, js/21-port-gertrude.js.
+
+--- VERSION 20261229j : relais et mesure du multijoueur ---
+- shared/relais.js : coller ici les identifiants TURN, puis changer le ?v= de
+  relais.js dans index.html, multijoueur/index.html, 3d/index.html et
+  diagnostic-multijoueur.html. Un relais public de demonstration aux
+  identifiants coupes ne sert a rien.
+- window.__YYMPDIAG et les lignes [MPDIAG] de la console decrivent la tentative.
+- L'etat affiche le numero d'essai et n'herite plus des erreurs anciennes.
+- Delai de connexion porte a 15 s.
+- diagnostic-multijoueur.html teste le relais.

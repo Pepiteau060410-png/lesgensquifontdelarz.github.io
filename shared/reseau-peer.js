@@ -145,6 +145,7 @@
     "unavailable-id": "identifiant deja pris",
     "peer-unavailable": "hote introuvable",
     webrtc: "lien direct impossible (reseau trop ferme)",
+    "hote-muet": "l'hote ne repond pas (un ancien onglet du site est peut-etre reste ouvert)",
     disconnected: "deconnecte du serveur"
   };
   function describe(t) { return t ? (TEXTES[t] || String(t)) : ""; }
@@ -207,7 +208,57 @@
     };
   }
 
+  /* mesure d'une connexion : ne leve jamais d'exception.
+     Resultat dans window.__YYMPDIAG (diag.fin() explique un echec). */
+  function suivre(c, tentative) {
+    var debut = Date.now(), pc = null, refus = false;
+    var d = { tentative: tentative, etatPeer: "offre envoyee", etatIce: "inconnu", candidatsLocaux: [], candidatsDistants: [], relaisUtilise: false, dureeMs: 0 };
+    window.__YYMPDIAG = d;
+    function note(l, t) { if (t && l.indexOf(t) < 0) l.push(t); }
+    function log(q) { d.dureeMs = Date.now() - debut; try { console.log("[MPDIAG]", q, JSON.stringify(d)); } catch (e) {} }
+    function stats() {
+      try {
+        if (!pc || !pc.getStats) return;
+        pc.getStats().then(function (s) {
+          s.forEach(function (v) {
+            if (v.type === "local-candidate") note(d.candidatsLocaux, v.candidateType);
+            if (v.type === "remote-candidate") note(d.candidatsDistants, v.candidateType);
+            if (v.type === "candidate-pair" && v.state === "succeeded" && v.nominated) {
+              var a = s.get(v.localCandidateId), b = s.get(v.remoteCandidateId);
+              d.relaisUtilise = !!((a && a.candidateType === "relay") || (b && b.candidateType === "relay"));
+            }
+          });
+          log("stats");
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    try {
+      pc = (c && c.peerConnection) || null;
+      if (pc) {
+        d.etatIce = pc.iceConnectionState;
+        pc.addEventListener("icecandidate", function (e) { if (e.candidate) note(d.candidatsLocaux, e.candidate.type); });
+        pc.addEventListener("icecandidateerror", function (e) { if (e.errorCode === 401 || e.errorCode === 403) refus = true; });
+        pc.addEventListener("iceconnectionstatechange", function () { d.etatIce = pc.iceConnectionState; log("ice"); stats(); });
+      }
+    } catch (e) {}
+    d.ouvert = function () { d.etatPeer = "connecte"; stats(); };
+    d.fin = function () {
+      d.etatPeer = "echec"; stats(); log("echec");
+      if (!pc) return "mesure impossible";
+      var maison = Array.isArray(window.__YY_TURN) && window.__YY_TURN.length;
+      var relais = d.candidatsLocaux.indexOf("relay") >= 0;
+      var t = !d.candidatsLocaux.length ? "aucun candidat local"
+        : relais ? "relais obtenu mais aucun chemin"
+        : refus ? "relais refuse (identifiants)"
+        : "aucun relais obtenu";
+      if (!maison) t += ", pas de relais propre au site";
+      return t + " - voir diagnostic-multijoueur.html";
+    };
+    return d;
+  }
+
   window.YYPeerNet = {
+    suivre: suivre,
     create: create,
     report: report,
     ok: ok,

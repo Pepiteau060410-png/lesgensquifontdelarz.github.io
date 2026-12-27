@@ -35,6 +35,7 @@
   <li id="t-webrtc" class="attente"><span class="nom">Pair-à-pair (WebRTC)</span><span class="val">…</span></li>
   <li id="t-boucle" class="attente"><span class="nom">Lien direct entre deux appareils</span><span class="val">…</span></li>
   <li id="t-stun" class="attente"><span class="nom">Traversée du réseau (STUN)</span><span class="val">…</span></li>
+  <li id="t-relais" class="attente"><span class="nom">Relais (TURN)</span><span class="val">…</span></li>
   <li id="t-serveur" class="attente"><span class="nom">Serveur de rencontre</span><span class="val">…</span></li>
   <li id="t-peerjs" class="attente"><span class="nom">Bibliothèque PeerJS</span><span class="val">…</span></li>
 </ol>
@@ -42,6 +43,31 @@
 <textarea id="resume" readonly>Le résumé détaillé apparaîtra ici.</textarea>
 <button id="copier">Copier le résumé</button>
 
+<script src="shared/relais.js?v=20261229j"></script>
+<script>
+/* test du relais : on n'accepte que les candidats "relay" */
+(function () {
+  var li = document.getElementById("t-relais"), val = li.querySelector(".val");
+  var maison = Array.isArray(window.__YY_TURN) && window.__YY_TURN.length;
+  var liste = maison ? window.__YY_TURN : [{ urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }];
+  var nom = maison ? "relais du site" : "relais public de PeerJS (aucun relais propre au site)";
+  var fait = false, refus = false, pc;
+  function fin(ok, txt) {
+    if (fait) return; fait = true; try { pc.close(); } catch (e) {}
+    li.className = ok ? "ok" : "ko"; val.textContent = nom + " : " + txt;
+    var r = document.getElementById("resume"); r.value += "\nRelais : " + val.textContent;
+    document.getElementById("copier").addEventListener("click", function () { if (r.value.indexOf("Relais :") < 0) r.value += "\nRelais : " + val.textContent; }, true);
+  }
+  try {
+    pc = new RTCPeerConnection({ iceServers: liste, iceTransportPolicy: "relay" });
+    pc.onicecandidate = function (e) { if (e.candidate) fin(true, "repond, une adresse de relais est obtenue"); };
+    pc.onicecandidateerror = function (e) { if (e.errorCode === 401 || e.errorCode === 403) refus = true; };
+    pc.createDataChannel("x");
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function (e) { fin(false, e.message); });
+    setTimeout(function () { fin(false, refus ? "REFUSE (identifiants)" : "AUCUNE REPONSE en 10 s"); }, 10000);
+  } catch (e) { fin(false, "configuration invalide (" + e.message + ")"); }
+})();
+</script>
 <script>
 (function () {
   "use strict";

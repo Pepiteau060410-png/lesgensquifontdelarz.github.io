@@ -72,12 +72,12 @@
     peer = pr; function fail(d) {
       if (done) return; done = true;
       /* serveur joignable mais lien direct impossible : on l'affiche */
-      if (ouvert && PK) PK.report({ type: "webrtc" });
+      if (ouvert && PK) PK.report({ type: "webrtc" }); try { var dg = window.__YYMPDIAG; if (ouvert && dg && dg.fin) dg.fin(); } catch (e) {}
       role = "solo"; stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : attendre());
     }
     pr.on("open", function (id) {
-      ouvert = true; me.id = id; reussi(); c = pr.connect(HOST_ID, { reliable: true }); var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
-      c.on("open", function () { clearTimeout(to); role = "client"; hostConn = c; send(c, { t: "hi", name: me.name, col: me.col, skin: me.skin, look: me.look }); if (myHome) send(c, { t: "hput", h: myHome }); stat(); });
+      ouvert = true; me.id = id; reussi(); c = pr.connect(HOST_ID, { reliable: true }); var diag = PK && PK.suivre ? PK.suivre(c, (me.num = (me.num || 0) + 1)) : null; var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 15000);
+      c.on("open", function () { clearTimeout(to); if (diag) diag.ouvert(); role = "client"; hostConn = c; send(c, { t: "hi", name: me.name, col: me.col, skin: me.skin, look: me.look }); if (myHome) send(c, { t: "hput", h: myHome }); stat(); });
       c.on("data", function (d) { onHostData(d); });
       function lost() { if (role === "client") { role = "solo"; clearAll(); stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, 200 + Math.random() * 1300); } else fail(); }
       c.on("close", lost); c.on("error", lost);
