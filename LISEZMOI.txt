@@ -398,8 +398,16 @@ js/38-gazette-yoleyole.js
     secours revient au salon principal au bout de 45 s.
     La ligne d'etat affiche de nouveau la vraie cause d'un echec reseau,
     meme quand un autre message est deja affiche.
-    Fichiers : shared/reseau-peer.js?v=20261229h,
-    multijoueur/js/multijoueur.js?v=20261229h (index.html, 3d/index.html et
+    Deux echecs differents ne sont plus confondus : "lien direct impossible"
+    voulait dire aussi bien un hote muet qu'un vrai reseau ferme. On regarde
+    maintenant si l'hote a repondu a l'offre. Sans reponse, le message dit
+    "l'hote ne repond pas (un ancien onglet du site est peut-etre reste
+    ouvert)" et le salon change au bout de deux essais ; avec reponse mais
+    sans lien, le message reste "lien direct impossible (reseau trop ferme)"
+    et on insiste quatre fois avant de basculer. Delai de connexion porte de
+    7 a 9 s, pour ne pas condamner un lien lent.
+    Fichiers : shared/reseau-peer.js?v=20261229i,
+    multijoueur/js/multijoueur.js?v=20261229i (index.html, 3d/index.html et
     multijoueur/index.html mis a jour).
 
   27/12/2026 - NUIT ET BROUILLARD, TEMPETE, TAVERNE DES LUTINS, SORCIERE
