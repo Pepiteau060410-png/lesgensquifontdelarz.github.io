@@ -430,6 +430,6 @@
   }
   var dbgTries = 0, dbgIv = setInterval(function () { if (debugMenu() || ++dbgTries > 60) clearInterval(dbgIv); }, 700);
 
-  window.YYQuest = { found: found, scene: scene, flag: flag, palace: palace, open: open, close: close, has: function (id) { return !!st.found[id]; }, isTree: function () { return !!active.salvia; }, count: count, state: st, subs: SUBS, startFx: startFx, dealer: dealer, stopAll: stopAll, findAll: findAll, reset: resetAll };
+  window.YYQuest = { toast: toast, found: found, scene: scene, flag: flag, palace: palace, open: open, close: close, has: function (id) { return !!st.found[id]; }, isTree: function () { return !!active.salvia; }, count: count, state: st, subs: SUBS, startFx: startFx, dealer: dealer, stopAll: stopAll, findAll: findAll, reset: resetAll };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
 })();

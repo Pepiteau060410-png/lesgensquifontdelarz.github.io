@@ -58,7 +58,8 @@
     "Les mouettes sont comprises dans le forfait. Les crottes de mouette, non.",
     "Perdu ? C'est normal, c'est un labyrinthe. C'est prevu au contrat.",
     "Si un guide dit n'importe quoi, c'est qu'il est de la maison.",
-    "Gertrude voit tout. Moi, je vois surtout l'heure de la fermeture."
+    "Gertrude voit tout. Moi, je vois surtout l'heure de la fermeture.",
+    "La gazette du jour ? Le petit stand a cote de l'office. Un numero par jour, aucune exactitude garantie."
   ];
   function collected() { try { return JSON.parse(lsGet("yy_guides_v1")) || []; } catch (e) { return []; } }
 
@@ -129,6 +130,9 @@
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var gulls = [], bubbles = [], jellies = [], clouds = [];
     var POS = { sub: .15, off: .5, bal: .87, cad: .7, mgl: .96 };
+    /* le stand de la gazette : colle a droite de l'office, en pixels de monde
+       (40 px apres le milieu de l'office, qui mesure 54 px de large) */
+    function gazX() { return WL * POS.off + 40; }
     var cadHere = Math.random() < 2 / 3; /* une chance sur trois que Cadef soit ailleurs (dans une autre dimension) */
     function R(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
     function disc(x, y, r, c) { g.fillStyle = c; for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * .5) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }
@@ -218,6 +222,33 @@
       var rk = c + 18; R(rk, by - 14, 8, 14, INK); R(rk + 1, by - 13, 6, 12, "#8a5a31"); for (var k = 0; k < 4; k++) { R(rk + 1, by - 12 + k * 3, 6, 2, ["#ff7a7a", "#7ae0ff", "#ffe066", "#a0f08a"][k]); }
       R(c - 26, by - 38, 52, 0, "#000");
     }
+    /* petit stand vertical de la gazette, colle a droite de l'office :
+       un auvent raye, un presentoir etroit garni du numero du jour, un
+       poteau, une pile de journaux au pied et un fanion qui claque. */
+    function drawGaz() {
+      var c = sx(gazX()), by = qy;
+      if (c < -24 || c > W + 24) return;
+      var wave = Math.floor(T / 420) % 2;
+      /* socle + poteau */
+      R(c - 5, by - 3, 10, 3, "#2b1d14"); R(c - 4, by - 2, 8, 2, "#8a5a31"); R(c - 4, by - 2, 8, 1, "#b88a58");
+      R(c - 1, by - 12, 2, 9, "#2b1d14"); R(c, by - 12, 1, 9, "#a9784a");
+      /* auvent raye */
+      for (var a = 0; a < 15; a += 3) R(c - 7 + a, by - 34, 3, 4, (a / 3) % 2 ? "#fffaf0" : "#d02a20");
+      R(c - 8, by - 35, 16, 1, "#2b1d14"); R(c - 8, by - 30, 16, 1, "#2b1d14");
+      /* presentoir : la gazette du jour, debout, manchette en haut */
+      R(c - 6, by - 30, 12, 18, "#2b1d14");
+      R(c - 5, by - 29, 10, 16, "#f4efe3");
+      R(c - 5, by - 29, 10, 3, "#3a2412");
+      R(c - 4, by - 28, 7, 1, "#ffe9a8"); R(c - 4, by - 27, 5, 1, "#ffe9a8");
+      /* colonnes de texte (illisibles, comme il se doit) */
+      R(c - 4, by - 24, 8, 1, "#8a8378"); R(c - 4, by - 22, 6, 1, "#b3aa9c");
+      R(c - 4, by - 20, 7, 1, "#8a8378"); R(c - 4, by - 18, 8, 1, "#b3aa9c");
+      R(c - 4, by - 16, 5, 1, "#8a8378"); R(c - 4, by - 14, 7, 1, "#b3aa9c");
+      /* petite pile de journaux au pied du stand */
+      R(c + 5, by - 6, 7, 5, "#2b1d14"); R(c + 6, by - 5, 5, 3, "#f4efe3"); R(c + 6, by - 4, 5, 1, "#b3aa9c");
+      /* fanion qui claque au-dessus de l'auvent */
+      R(c, by - 39, 1, 4, "#2b1d14"); R(c + 1, by - 39, 2 + wave, 2, "#ffd84a");
+    }
     function drawCadef() {
       var cx = sx(WL * POS.cad), S = 0.215, w = CADEF.width, h = CADEF.height, dw = w * S, dh = h * S;
       if (cx < -40 || cx > W + 40) return;
@@ -281,7 +312,7 @@
     }
 
     function draw() {
-      drawSky(); drawSea(); drawQuay(); drawSub(); drawOffice(); if (cadHere) drawCadef(); drawBalloon(); drawMongolefiere(); drawFront();
+      drawSky(); drawSea(); drawQuay(); drawSub(); drawOffice(); drawGaz(); if (cadHere) drawCadef(); drawBalloon(); drawMongolefiere(); drawFront();
       /* rive : redessiner le ballon par dessus la partie masquee */
       drawBalloonOver();
       drawLife();
@@ -313,6 +344,7 @@
     function hit(wx, wy) {
       var by = qy;
       if (Math.abs(wx - WL * POS.sub) < 34 && wy > qy - 30 && wy < qy + 24) return "sub";
+      if (Math.abs(wx - gazX()) < 9 && wy > qy - 40 && wy < qy + 2) return "gaz";
       if (Math.abs(wx - WL * POS.off) < 32 && wy > by - 62 && wy < by + 2) return "off";
       if (Math.abs(wx - WL * POS.bal) < 28 && wy > qy - 112 && wy < qy + 2) return "bal";
       if (Math.abs(wx - WL * POS.mgl) < 26 && wy > qy - 106 && wy < qy + 2) return "mgl";
@@ -345,9 +377,21 @@
       else if (k === "bal") confirmTrip("La montgolfiere", "Le grand ballon bleu et jaune, retenu par deux cordes. Destination : l'ile des Yoleyole, ses danseuses, son temple blanc et Mamie Momo.", function () { fade(function () { close(true); if (hooks.ile) hooks.ile(); else if (window.__openIle) window.__openIle(function () { window.__openPort(); }); }); });
       else if (k === "mgl") confirmTrip("La mongolefiere orange", "Une mongolefiere orange, un peu plus loin sur le quai, a droite de celle de l'ile. Destination : les montagnes enneigees, leur sommet et le trou qui descend dans la ville des lutins.", function () { fade(function () { close(true); if (window.__openMontagnes) window.__openMontagnes(function () { window.__openPort(); }); }); });
       else if (k === "off") openOffice();
+      else if (k === "gaz") openGaz();
       else if (k === "cad") openCadef();
     }
     function fade(done) { var f = document.createElement("div"); f.style.cssText = "position:absolute;inset:0;z-index:50;background:#fff;opacity:0;transition:opacity .45s"; $("w").appendChild(f); requestAnimationFrame(function () { f.style.opacity = "1"; }); setTimeout(done, 480); }
+
+    /* ---------- le stand de la gazette ---------- */
+    function openGaz() {
+      SX.open();
+      var body = "";
+      try { body = window.__yyGazette ? window.__yyGazette.html() : ""; } catch (e) {}
+      if (!body) body = "<p>Le stand est la, le presentoir aussi, mais les journaux ont disparu. Revenez demain, ou touchez le stand avec plus de conviction.</p>";
+      var m = showModal('<div class="box" id="gzb">' + body + '<div class="row"><button id="gzx" class="y" type="button">Refermer la gazette</button></div></div>');
+      m.querySelector("#gzx").onclick = function () { SX.tap(); closeModal(); };
+      var gzb = m.querySelector("#gzb"); if (gzb) gzb.scrollTop = 0;
+    }
 
     /* ---------- office du tourisme ---------- */
     function openOffice() {
@@ -417,12 +461,12 @@
       (function s() { if (!alive) return; i++; t.textContent = txt.slice(0, i); if (i % 2) SX.talk(); if (i < txt.length) gtTimer = setTimeout(s, 18); else if (!keep) gtTimer = setTimeout(function () { if (alive) b.hidden = true; }, 9000); })();
     }
     var DEST = [
-      { t: "Puits de meduses", k: "sub" }, { t: "Ile des Yoleyole", k: "bal" }, { t: "Office du tourisme", k: "off" },
+      { t: "La gazette des Yoleyole", k: "gaz" }, { t: "Puits de meduses", k: "sub" }, { t: "Ile des Yoleyole", k: "bal" }, { t: "Office du tourisme", k: "off" },
       { t: "Nid des Aracnus", g: "le bouton « Nid des Aracnus pixelanus »" }, { t: "Articland", g: "le bouton « Acceder au monde incroyable d'Articland »" },
       { t: "Dracula's Club", g: "tout en bas de la gare, la porte noire du Dracula's Club" }, { t: "Espace rationnel", g: "le petit bouton pi en haut a droite de la gare" },
       { t: "Boutique changeante", g: "le dernier bouton du tableau, celui qui change selon les jours" }
     ];
-    var TGT = { sub: { f: POS.sub, y: 36, m: "Touchez le sous-marin jaune, tout a gauche. Je vous montre le chemin." }, mgl: { f: POS.mgl, y: 88, m: "La mongolefiere orange, plus a droite encore. Elle monte aux montagnes enneigees." }, bal: { f: POS.bal, y: 92, m: "Touchez la grande montgolfiere, tout a droite. Je vous montre le chemin." }, off: { f: POS.off, y: 62, m: "L'office, c'est ici ! Touchez le batiment pour voir les guides." } };
+    var TGT = { sub: { f: POS.sub, y: 36, m: "Touchez le sous-marin jaune, tout a gauche. Je vous montre le chemin." }, mgl: { f: POS.mgl, y: 88, m: "La mongolefiere orange, plus a droite encore. Elle monte aux montagnes enneigees." }, bal: { f: POS.bal, y: 92, m: "Touchez la grande montgolfiere, tout a droite. Je vous montre le chemin." }, off: { f: POS.off, y: 62, m: "L'office, c'est ici ! Touchez le batiment pour voir les guides." }, gaz: { f: POS.off + .06, y: 30, m: "La gazette ? Le petit stand, juste a droite de l'office. Touchez-le : il donne le numero du jour." } };
     function guideMenu() {
       SX.open();
       var m = showModal('<div class="box"><h3>Ou voulez-vous aller ?</h3><p>Choisissez une destination, je vous indique sur quoi cliquer.</p><div class="gl">' +

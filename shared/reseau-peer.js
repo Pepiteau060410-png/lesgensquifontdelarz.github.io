@@ -9,9 +9,12 @@
    Ici on centralise :
      - la configuration du serveur de rencontre (un seul, le meme pour
        tous les joueurs : c'est ce qui permet de se retrouver),
-     - des serveurs STUN fiables (le TURN par defaut de PeerJS est mort :
-       turn:eu-0.turn.peerjs.com / us-0.turn.peerjs.com ne repondent plus,
-       il faisait perdre de precieuses secondes a la connexion),
+     - des serveurs STUN fiables, et un relais TURN : sans relais, deux
+       reseaux qui ne peuvent pas se joindre en direct (4G, NAT symetrique,
+       box qui filtre les ports) ne se connectent jamais et l'ecran reste
+       bloque sur "connexion...". Le relais public de PeerJS est partage et
+       limite, mais il ne sert que si le lien direct echoue, donc il ne coute
+       rien quand tout va bien.
      - des nouvelles tentatives espacees (evite le blocage 429 "trop de
        demandes" qui arrivait quand on retentait toutes les 4 s),
      - la reprise immediate quand le telephone se reveille ou retrouve
@@ -45,6 +48,15 @@
     "stun:stun3.l.google.com:19302"
   ];
 
+  /* relais TURN : indispensable quand les deux appareils ne peuvent pas se
+     joindre directement (deux operateurs mobiles, NAT symetrique, box qui
+     filtre). Le navigateur ne s'en sert que si le lien direct echoue.
+     Attention : eviter les serveurs TURN publics "de demonstration" dont les
+     identifiants sont coupes (openrelay.metered.ca par exemple). */
+  var TURN = [
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }
+  ];
+
   /* reglage du site (facultatif) : une seule adresse, la meme pour tous */
   function choisi() {
     var l = window.__yyPeerServers;
@@ -67,7 +79,7 @@
   function courant() { return choisi(); }
 
   function glace() {
-    var l = [{ urls: STUN }];
+    var l = [{ urls: STUN }].concat(TURN);
     if (Array.isArray(window.__YY_TURN)) l = l.concat(window.__YY_TURN);
     return { iceServers: l, sdpSemantics: "unified-plan" };
   }

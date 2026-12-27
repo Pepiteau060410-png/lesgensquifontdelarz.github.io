@@ -37,8 +37,31 @@ shared/reseau-peer.js   couche commune PeerJS : reglage du serveur de rencontre,
   dechess-org-peerjs.vercel.app (a mettre a la place de 0.peerjs.com
   ci-dessus, pour tout le monde, si 0.peerjs.com ne repond pas).
 
-  Serveurs TURN en plus (facultatif), meme endroit :
+  RELAIS TURN : un relais est indispensable quand les deux appareils ne
+  peuvent pas se joindre en direct (deux operateurs mobiles differents, NAT
+  symetrique, box qui filtre les ports). Sans relais, le deuxieme joueur
+  restait bloque sur "MULTI · connexion..." pour toujours, quel que soit
+  celui qui heberge. shared/reseau-peer.js utilise maintenant, en plus des
+  serveurs STUN, le relais public de PeerJS
+  (turn:eu-0.turn.peerjs.com:3478 / turn:us-0.turn.peerjs.com:3478,
+  utilisateur "peerjs"). Le navigateur ne s'en sert que si le lien direct
+  echoue, donc ca ne ralentit rien quand tout va bien. Ce relais est public
+  et partage : si un jour il ne repond plus, mettre son propre relais ici,
+  meme endroit :
     window.__YY_TURN = [{urls:"turn:mon-turn.fr:3478", username:"u", credential:"p"}];
+
+  DIAGNOSTIC A L'ECRAN : sous le compteur de joueurs, la ligne MULTI affiche
+  desormais la cause quand ca bloque, au lieu de rester sur "connexion..." :
+  par exemple "reseau: lien direct impossible (reseau trop ferme)" (aucun
+  chemin entre les deux appareils, meme par relais), "identifiant deja pris"
+  (un hote existe deja, on va le rejoindre), "hote introuvable"... C'est ce
+  texte qu'il faut lire pour savoir quoi corriger.
+
+  GARDE-FOUS : plus d'attente sans fin. Si le serveur de rencontre ne repond
+  pas en 15 s, ou si le lien avec l'hote ne s'etablit pas en 14 s, le jeu
+  recommence tout seul (avec une temporisation qui s'allonge). L'hote, lui,
+  verifie toutes les 8 s qu'il est toujours inscrit sur le serveur et se
+  reinscrit sinon.
 
   Le multijoueur exige https (ou localhost) : en file:// le jeu affiche un
   message clair au lieu d'une erreur "network".
@@ -126,3 +149,55 @@ shared/nouvel-an.js     decorations de fin d'annee, actives du 27 decembre
   l'autre ; "Date reelle (automatique)" remet tout en normal.
   Depuis la console : __YYNouvelAn.forcer("on"), .forcer("off"),
   .forcer(""), .rejouer().
+
+--- LA GAZETTE DES YOLEYOLE ---
+js/38-gazette-yoleyole.js
+                        le journal du port : un petit stand vertical, juste a
+                        droite de l'office du tourisme, distribue gratuitement
+                        le numero du jour.
+
+  LE STAND (js/21-port-gertrude.js, fonction drawGaz)
+  - dessine en pixels sur le quai, a cote de l'office ; petit et haut
+    (auvent a rayures, presentoir, pile de journaux au pied, fanion) ;
+  - la zone cliquable est testee AVANT celle de l'office, parce que les
+    deux se touchent ; ouvrir le stand affiche la gazette dans une
+    fenetre classique du port (bouton "Refermer la gazette") ;
+  - la position se calcule en pixels du monde (WL * POS.off + 40) et non
+    en pourcentage, sinon le stand s'eloigne de l'office quand la
+    largeur de l'ecran change ;
+  - Gerard en parle dans une de ses reponses, et le stand apparait dans
+    le guide du port (TGT.gaz).
+
+  CE QUE CONTIENT UN NUMERO
+  - la date du jour, le numero (nombre de jours depuis le 1er janvier
+    2020) et le prix ;
+  - une manchette qui suit le vrai etat du site (saison de la gare,
+    boutique de Lenine, Pere Noel, Nouvel An, dragon, nuit) ;
+  - "l'etat du village" : gare, boutiques, grotte, port, reste du
+    village, avec les vraies probabilites (Cadef deux fois sur trois,
+    Joser une sur trois, KaplouTch une sur deux, etc.) ;
+  - le carnet (deces, mariages, naissances) et les petites annonces,
+    ecrits en phrases simples, jamais en fiche technique ;
+  - faits divers, resultats et meteo, puis une citation du redacteur.
+
+  Le texte est tire au sort a partir de la date : le meme jour donne
+  toujours exactement le meme journal, et il change tout seul le
+  lendemain. Aucun fichier a mettre a jour.
+
+  LA NOTIFICATION DU JOUR
+  20 secondes apres l'arrivee sur le site, une seule fois par jour, un
+  message au style des substances de Cadef previent qu'un nouveau numero
+  est disponible au port. La date est memorisee dans le navigateur sous
+  la cle "yyGazette_notif_v1" : recharger la page ne le fait pas
+  reapparaitre le meme jour.
+
+  POUR TESTER : vider cette cle dans la console
+    localStorage.removeItem("yyGazette_notif_v1")
+  puis recharger et attendre 20 secondes. Le journal d'un autre jour :
+    window.__yyGazette.html(new Date(2026,11,31))
+  (data() donne les memes informations sous forme d'objet.)
+
+  ATTENTION : shared/quetes.js exporte maintenant window.YYQuest (dont
+  toast), utilise par la notification. Charger 38-gazette-yoleyole.js
+  APRES shared/quetes.js, et changer le ?v= des deux fichiers ainsi que
+  celui de js/21-port-gertrude.js a chaque modification.
