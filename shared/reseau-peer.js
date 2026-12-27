@@ -126,12 +126,25 @@
   var DISCRET = { "unavailable-id": 1, "peer-unavailable": 1 };
   function grave(t) { return !!t && !DISCRET[t]; }
 
+  /* page ouverte dans le navigateur interne d'une application (WhatsApp,
+     Instagram, Facebook...) : le pair-a-pair y est souvent bloque, alors que
+     le serveur de rencontre repond. C'est une cause classique sur telephone. */
+  function appIntegree() {
+    try {
+      var u = navigator.userAgent || "";
+      if (/(FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|MicroMessenger|Twitter|GSA\/)/i.test(u)) return true;
+      if (/iPhone|iPad|iPod/.test(u) && !/Safari\//.test(u)) return true;
+    } catch (e) {}
+    return false;
+  }
+
   /* environnements ou le multijoueur ne peut pas marcher : on le dit clairement */
   function souci() {
     try {
       if (location.protocol === "file:") return "le site est ouvert depuis un fichier local : il faut passer par son adresse https";
       if (typeof RTCPeerConnection === "undefined") return "ce navigateur ne gere pas le pair-a-pair (WebRTC)";
       if (navigator.onLine === false) return "le telephone n'a plus de reseau";
+      if (appIntegree()) return "page ouverte dans une application : ouvrez le site dans Safari ou Chrome";
     } catch (e) {}
     return "";
   }

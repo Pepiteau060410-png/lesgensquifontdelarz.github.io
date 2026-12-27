@@ -68,9 +68,15 @@
   function join() {
     destroy(); clearAll(); var pr, done = false, c;
     try { pr = nouveauPeer(); } catch (e) { retryT = setTimeout(tryHost, PK ? PK.delay() : 5000); return; }
-    peer = pr; function fail(d) { if (done) return; done = true; role = "solo"; stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : attendre()); }
+    var ouvert = false;
+    peer = pr; function fail(d) {
+      if (done) return; done = true;
+      /* serveur joignable mais lien direct impossible : on l'affiche */
+      if (ouvert && PK) PK.report({ type: "webrtc" });
+      role = "solo"; stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, d != null ? d : attendre());
+    }
     pr.on("open", function (id) {
-      me.id = id; reussi(); c = pr.connect(HOST_ID, { reliable: true }); var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
+      ouvert = true; me.id = id; reussi(); c = pr.connect(HOST_ID, { reliable: true }); var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
       c.on("open", function () { clearTimeout(to); role = "client"; hostConn = c; send(c, { t: "hi", name: me.name, col: me.col, skin: me.skin, look: me.look }); if (myHome) send(c, { t: "hput", h: myHome }); stat(); });
       c.on("data", function (d) { onHostData(d); });
       function lost() { if (role === "client") { role = "solo"; clearAll(); stat(); clearTimeout(retryT); retryT = setTimeout(tryHost, 200 + Math.random() * 1300); } else fail(); }

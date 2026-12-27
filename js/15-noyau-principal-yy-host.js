@@ -837,6 +837,8 @@
       box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #c9c1b2, 8px 8px 0 #2b1d14; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
     .yy-clog-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 10px; border-bottom: 4px solid #2b1d14; background: #efdcbc; }
     .yy-clog-head h2 { margin: 0; font: 700 1.05rem Georgia, serif; letter-spacing: .08em; text-transform: uppercase; color: #a3241a; }
+    .yy-clog-j { position: relative; }
+    .yy-clog-j::after { content: ""; position: absolute; inset: -14px -12px; }
     .yy-clog-x { font: 700 14px Georgia, serif; color: #2b1d14; background: #f4efe3; border: 3px solid #2b1d14; padding: 4px 10px; cursor: pointer; box-shadow: 2px 2px 0 #2b1d14; }
     .yy-clog-x:active { transform: translate(2px,2px); box-shadow: 0 0 0 #2b1d14; }
     .yy-clog-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px 18px 18px; }
@@ -926,7 +928,7 @@
     <canvas id="yyCanvas"></canvas>
     <button type="button" class="yy-info-btn" id="yyInfoBtn" aria-label="Journal des modifications" title="Journal des modifications"></button>
     <div class="yy-clog" id="yyClog" role="dialog" aria-modal="true" aria-labelledby="yyClogTitle"><div class="yy-clog-box">
-      <div class="yy-clog-head"><h2 id="yyClogTitle">Journal des modifications</h2><button type="button" class="yy-clog-x" id="yyClogX" aria-label="Fermer">✕︎</button></div>
+      <div class="yy-clog-head"><h2 id="yyClogTitle"><span class="yy-clog-j" id="yyClogJ">J</span>ournal des modifications</h2><button type="button" class="yy-clog-x" id="yyClogX" aria-label="Fermer">✕︎</button></div>
       <div class="yy-clog-body">
         <div class="yy-clog-ver">Version 4.6 <span class="yy-clog-tag">NOUVEAU</span><small>21 décembre 2026</small></div>
         <ul>
@@ -1387,6 +1389,7 @@
         <button id="yyDebugSanta">Boutique du Pere Noel : forcer l'ouverture</button>
         <button id="yyDebugSantaSnow">Declencher la neige du Pere Noel</button>
         <button id="yyDebugStop">Tout arreter</button>
+        <button id="yyDebugDiag">Diagnostic multijoueur : ouvrir la page</button>
         <h3 style="margin-top:16px">Periode de l'annee (test)</h3>
         <button data-season="auto">Date reelle (automatique)</button>
         <button data-season="halloween">🎃 Halloween (1 oct →︎ 14 nov)</button>
@@ -4562,6 +4565,37 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
   root.getElementById("yyDebugAcid").addEventListener("click", function () { debugEl.classList.remove("yy-show"); if (window.__yyRevo) window.__yyRevo.startAcid(); });
   debugStop.addEventListener("click", function () { if (window.__yyRevo) window.__yyRevo.stopAcid(); flyerStopAll(); stopChaos(); screamEl.classList.remove("yy-show"); debugEl.classList.remove("yy-show"); });
   debugClose.addEventListener("click", function () { debugEl.classList.remove("yy-show"); });
+
+  /* ---- Menu debug : ouvrir la page de diagnostic multijoueur ---- */
+  var debugDiag = root.getElementById("yyDebugDiag");
+  if (debugDiag) debugDiag.addEventListener("click", function () {
+    debugEl.classList.remove("yy-show");
+    var u;
+    try { u = new URL("diagnostic-multijoueur.html", document.baseURI).href; }
+    catch (e) { u = "diagnostic-multijoueur.html"; }
+    window.location.href = u;
+  });
+
+  /* ---- 5 clics sur le « J » du journal des modifications : menu debug ---- */
+  (function () {
+    var lettre = root.getElementById("yyClogJ"), clics = 0, minuterie = 0;
+    if (!lettre) return;
+    lettre.style.cursor = "default";
+    lettre.addEventListener("click", function (e) {
+      e.stopPropagation();
+      clearTimeout(minuterie);
+      clics++;
+      if (clics >= 5) {
+        clics = 0;
+        var journal = root.getElementById("yyClog");
+        if (journal) journal.classList.remove("yy-show");
+        debugEl.classList.add("yy-show");
+        beep(880, 90, .06);
+        return;
+      }
+      minuterie = setTimeout(function () { clics = 0; }, 2500);
+    });
+  })();
 
   /* ============================================================
      INIT

@@ -5,6 +5,17 @@
    ========================================================================== */
 /* \u2605\u2605\u2605  FIN DE LA SECTION A MODIFIER  \u2605\u2605\u2605 ================================== */
 
+/* Racine du site, deduite de l'emplacement de ce fichier : permet d'ouvrir les
+   pages du dossier bibliotheque/ depuis n'importe quelle page du site. */
+var YY_BIB_ROOT = (function () {
+  var s = document.currentScript && document.currentScript.src;
+  if (!s) {   /* filet de securite : on retrouve le script dans la page */
+    var ss = document.getElementsByTagName("script"), i;
+    for (i = 0; i < ss.length; i++) if (/04-bibliotheque-armalde\.js/.test(ss[i].src || "")) s = ss[i].src;
+  }
+  return s ? s.replace(/js\/[^/]*$/, "") : location.href.replace(/[^/]*([?#].*)?$/, "");
+})();
+
 window.__openBiblio = function (onClose, SAGE_IMG) {
   "use strict";
   if (document.getElementById("armalde-library")) return;
@@ -16,9 +27,11 @@ var ONLY_LINKS_IN = "";          /* optionnel : selecteur CSS qui contient les l
 var EXCLUDE = ["/articles", "/panier", "/recommander", "/contact", "/signaler", "/confidentialite", "/rss", "/inscription", "/recuperer-mon-compte", "/connexion", "/commentaires", "/livre-d-or", "/forum", "/plan", "/rechercher", "/archives", "/mentions-legales", "/accueil", "/index"];
 var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes automatiquement */
   { title: "Marre aux canards",      url: "https://lesgensquifontdelarz.blog4ever.com/marre-aux-canards" },
-  { title: "S*x shop",               url: "https://lesgensquifontdelarz.blog4ever.com/sx-shop" }
+  { title: "S*x shop",               url: "https://lesgensquifontdelarz.blog4ever.com/sx-shop" },
+  /* pages ecrites pour le site : un fichier HTML par livre, dans le dossier bibliotheque/ */
+  { title: "Aracnus Pixelanus",      url: YY_BIB_ROOT + "bibliotheque/aracnus-pixelanus.html" }
 ];
-  var oHtml = document.documentElement.style.overflow, oBody = document.body.style.overflow, alive = true, timers = [], onKey, onResize;
+  var oHtml = document.documentElement.style.overflow, oBody = document.body.style.overflow, alive = true, timers = [], onKey, onResize, onMsg;
   var CSS = `
   :host { all: initial; --ink: #2b1d14; }
   * { box-sizing: border-box; }
@@ -102,6 +115,12 @@ var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes 
   #rbar { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); background: #3a2414; border-bottom: 4px solid var(--ink); }
   #rext { color: #ffd84a; font: 700 12px Georgia, serif; text-decoration: underline; text-align: right; }
   #rframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+  #rerr { position: absolute; left: 0; right: 0; bottom: 0; top: 52px; z-index: 3; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
+    padding: 22px 18px; text-align: center; background: #f4efe3; color: #2b1d14; font-family: 'Courier New', Courier, monospace; overflow-y: auto; }
+  #rerr[hidden] { display: none; }
+  #rerr p { margin: 0; font-size: 14px; line-height: 1.5; max-width: 470px; }
+  #rerr code { display: block; margin-top: 6px; padding: 6px 8px; font-size: 12px; word-break: break-all; background: #efdcbc; border: 2px solid #2b1d14; }
+  #rerr a { color: #1f4f9a; font-weight: 700; font-size: 13px; }
   .pbtn:focus-visible, #snd:focus-visible, #rext:focus-visible { outline: 3px dashed #ffd84a; outline-offset: 3px; }
   @media (max-width: 640px) {
     #head { padding-top: 56px; height: calc(var(--u) * 30 + 56px); } #head h1 { font-size: 1.45rem; }
@@ -111,7 +130,10 @@ var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes 
 
   var HTML = '<div id="lib"><div id="scroll"><div id="wall"></div></div><div id="motes"></div>' +
     '<button class="pbtn" id="back" aria-label="Retour">\u25c0\ufe0e Retour</button>' +
-    '<div id="reader" hidden><div id="rbar"><button class="pbtn" id="rback">\u25c0\ufe0e Retour a la bibliotheque</button><a id="rext" target="_blank" rel="noopener">Ouvrir dans un onglet \u2197\ufe0e</a></div><iframe id="rframe" title="Article"></iframe></div>' +
+    '<div id="reader" hidden><div id="rbar"><button class="pbtn" id="rback">\u25c0\ufe0e Retour a la bibliotheque</button><a id="rext" target="_blank" rel="noopener">Ouvrir dans un onglet \u2197\ufe0e</a></div><iframe id="rframe" title="Article"></iframe>' +
+    '<div id="rerr" hidden><p><b>La page du livre ne s\'est pas affichee.</b><br>Le navigateur n\'a pas trouve le fichier :</p>' +
+    '<code id="rerrUrl"></code><p><a id="rerrLink" target="_blank" rel="noopener">Essayer de l\'ouvrir dans un onglet</a></p>' +
+    '<p style="font-size:12px;color:#555">Verifie que le fichier se trouve bien dans le dossier bibliotheque/, a cote de index.html.</p></div></div>' +
     '<button id="snd" aria-label="Activer/desactiver le son" title="Son">\ud83d\udd0a</button><div id="veil"></div>' +
     '<div id="arm"><img id="armImg" alt="Armalde"><div id="box"><div class="nm">Armalde</div><div id="tx"><span class="t"></span><span class="r"></span></div>' +
     '<div class="ac"><button class="pbtn" id="ok" style="visibility:hidden">OK</button></div></div></div></div>';
@@ -223,10 +245,34 @@ var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes 
     "/sx-shop": { open: function (back) { window.__openDave(back); }, host: "dave-host", btn: "homeLink", label: "\u2190\ufe0e Retour a la bibliotheque" }
   };
   function showLib(on) { lib.style.display = on ? "" : "none"; if (on) build(); }
-  function openReader(bk) {
-    var rd = $("reader"), fr = $("rframe"); $("rext").href = bk.url; fr.src = bk.url; rd.hidden = false; $("rback").focus();
+  /* adresse absolue d'une page de livre : resolue par rapport a la page du site,
+     ce qui marche depuis n'importe quel dossier, en local comme sur un serveur */
+  function bookURL(u) { try { return new URL(u, document.baseURI).href; } catch (e) { return u; } }
+  var rAttente = "";
+  /* verifie que le fichier existe vraiment : si le chemin est faux, on l'explique
+     au lieu de laisser un cadre blanc (inutile en file://, non verifiable) */
+  function verifierPage(url, rd, err) {
+    if (!/^https?:/i.test(url) || typeof fetch !== "function") return;
+    fetch(url, { cache: "no-store" }).then(function (r) {
+      if (rAttente !== url || rd.hidden) return;
+      err.hidden = r.ok ? true : false;
+    }).catch(function () {
+      if (rAttente === url && !rd.hidden) err.hidden = false;
+    });
   }
-  function closeReader() { var rd = $("reader"); if (rd.hidden) return false; rd.hidden = true; $("rframe").src = "about:blank"; return true; }
+  function openReader(bk) {
+    var rd = $("reader"), fr = $("rframe"), err = $("rerr"), url = bookURL(bk.url);
+    $("rext").href = url;
+    $("rerrUrl").textContent = url; $("rerrLink").href = url;
+    err.hidden = true; rAttente = url;
+    fr.src = url; rd.hidden = false; $("rback").focus();
+    verifierPage(url, rd, err);
+  }
+  function closeReader() {
+    var rd = $("reader"); if (rd.hidden) return false;
+    rAttente = ""; var err = $("rerr"); if (err) err.hidden = true;
+    rd.hidden = true; $("rframe").src = "about:blank"; return true;
+  }
   function openBook(b) {
     var bk = books[+b.getAttribute("data-i")], k = norm(bk), it = INTERNAL[k]; SFX.open(); b.classList.add("open");
     timers.push(setTimeout(function () {
@@ -272,6 +318,7 @@ var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes 
   function closeLib() {
     if (!alive) return; alive = false; timers.forEach(clearTimeout);
     window.removeEventListener("resize", onResize); window.removeEventListener("orientationchange", onResize); window.removeEventListener("keydown", onKey);
+    if (onMsg) window.removeEventListener("message", onMsg);
     try { if (actx) actx.close(); } catch (e) {}
     host.remove(); document.documentElement.style.overflow = oHtml; document.body.style.overflow = oBody;
     if (onClose) onClose();
@@ -295,6 +342,12 @@ var FALLBACK_BOOKS = [   /* toujours affiches, les autres articles sont ajoutes 
     var rt; onResize = function () { clearTimeout(rt); rt = setTimeout(build, 200); }; window.addEventListener("resize", onResize); window.addEventListener("orientationchange", onResize);
     $("back").addEventListener("click", function () { ac(); SFX.pick(); closeLib(); });
     $("rback").addEventListener("click", function () { SFX.pick(); closeReader(); });
+    /* les pages du dossier bibliotheque/ ferment le lecteur avec leur bouton retour */
+    onMsg = function (e) {
+      if (!e || !e.data) return;
+      if (e.data.yy === "biblio-fermer") { SFX.pick(); closeReader(); }
+    };
+    window.addEventListener("message", onMsg);
     onKey = function (e) { if (e.key === "Escape") { if (!closeReader() && lib.style.display !== "none") closeLib(); } };
     window.addEventListener("keydown", onKey);
     timers.push(setTimeout(talk, 700));

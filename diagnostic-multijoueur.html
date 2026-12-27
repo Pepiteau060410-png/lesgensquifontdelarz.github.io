@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic multijoueur — Site des YoleYole</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #10141c; color: #e8edf5; margin: 0; padding: 18px; line-height: 1.5; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.intro { color: #9fb0c7; font-size: 14px; margin: 0 0 16px; }
+  #verdict { border-radius: 12px; padding: 14px 16px; font-size: 16px; font-weight: 600; margin-bottom: 18px; background: #1c2431; border: 1px solid #2b3646; }
+  #verdict.ok { background: #123325; border: 1px solid #1f6b45; color: #7ff0b0; }
+  #verdict.moyen { background: #34290f; border: 1px solid #7a5a14; color: #ffd479; }
+  #verdict.ko { background: #3a1418; border: 1px solid #7a2330; color: #ff9aa8; }
+  ol { list-style: none; padding: 0; margin: 0 0 18px; }
+  li { background: #171d28; border: 1px solid #232c3a; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  li .nom { color: #9fb0c7; display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  li .val { font-weight: 600; }
+  li.ok .val { color: #7ff0b0; }
+  li.ko .val { color: #ff9aa8; }
+  li.attente .val { color: #ffd479; }
+  textarea { width: 100%; box-sizing: border-box; height: 130px; background: #0c1017; color: #cfe0f5; border: 1px solid #232c3a; border-radius: 10px; padding: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  button { margin: 10px 0 6px; padding: 12px 18px; font-size: 15px; border-radius: 10px; border: 0; background: #2f6fed; color: #fff; font-weight: 600; }
+  button:active { background: #2456bb; }
+</style>
+</head>
+<body>
+<h1>Diagnostic du multijoueur</h1>
+<p class="intro">Cette page ne modifie rien. Elle teste sur cet appareil ce dont le jeu a besoin pour connecter deux joueurs. Laissez-la ouverte une quinzaine de secondes.</p>
+
+<div id="verdict">Tests en cours…</div>
+
+<ol id="liste">
+  <li id="t-navigateur" class="attente"><span class="nom">Navigateur</span><span class="val">…</span></li>
+  <li id="t-webrtc" class="attente"><span class="nom">Pair-à-pair (WebRTC)</span><span class="val">…</span></li>
+  <li id="t-boucle" class="attente"><span class="nom">Lien direct entre deux appareils</span><span class="val">…</span></li>
+  <li id="t-stun" class="attente"><span class="nom">Traversée du réseau (STUN)</span><span class="val">…</span></li>
+  <li id="t-serveur" class="attente"><span class="nom">Serveur de rencontre</span><span class="val">…</span></li>
+  <li id="t-peerjs" class="attente"><span class="nom">Bibliothèque PeerJS</span><span class="val">…</span></li>
+</ol>
+
+<textarea id="resume" readonly>Le résumé détaillé apparaîtra ici.</textarea>
+<button id="copier">Copier le résumé</button>
+
+<script>
+(function () {
+  "use strict";
+  var lignes = [], verdictEl = document.getElementById("verdict"), resumeEl = document.getElementById("resume");
+
+  function poser(id, etat, texte) {
+    var li = document.getElementById(id);
+    if (!li) return;
+    li.className = etat;
+    li.querySelector(".val").textContent = texte;
+    lignes.push(li.querySelector(".nom").textContent + " : " + texte);
+    resumeEl.value = lignes.join("\n");
+  }
+  function conclure(classe, texte) {
+    verdictEl.className = classe;
+    verdictEl.textContent = texte;
+    lignes.push("Verdict : " + texte);
+    resumeEl.value = lignes.join("\n");
+  }
+
+  /* ---------- 1. navigateur ---------- */
+  var ua = navigator.userAgent || "";
+  var webview = /(FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|MicroMessenger|Twitter|GSA\/)/i.test(ua) ||
+                (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua));
+  var appareil = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Macintosh/.test(ua) ? "Mac" : "cet appareil";
+  var nav = /EdgiOS|EdgA|Edg\//.test(ua) ? "Edge"
+          : /OPR\/|Opera/.test(ua) ? "Opera"
+          : /CriOS|Chrome\//.test(ua) ? "Chrome"
+          : /FxiOS|Firefox\//.test(ua) ? "Firefox"
+          : /Safari\//.test(ua) ? "Safari" : "navigateur";
+  poser("t-navigateur", webview ? "ko" : "ok",
+    webview ? "navigateur integré a une application (WhatsApp, Instagram, Facebook...) : le pair-a-pair y est souvent bloque — ouvrez le site dans Safari ou Chrome"
+            : nav + " sur " + appareil + ", navigateur normal");
+
+  /* ---------- 2. WebRTC présent ---------- */
+  var aWebRTC = typeof RTCPeerConnection !== "undefined";
+  poser("t-webrtc", aWebRTC ? "ok" : "ko", aWebRTC ? "disponible" : "indisponible sur cet appareil");
+  if (!aWebRTC) {
+    conclure("ko", "Cet appareil ne sait pas faire de pair-à-pair : le multijoueur ne peut pas fonctionner ici. Essayez un autre navigateur ou un autre appareil.");
+    return;
+  }
+
+  function delai(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------- 3. lien direct local : deux connexions dans la page ---------- */
+  function testBoucle() {
+    return new Promise(function (fin) {
+      var fait = false;
+      function terminer(ok, txt) { if (fait) return; fait = true; try { a.close(); b.close(); } catch (e) {} fin([ok, txt]); }
+      var a, b;
+      try { a = new RTCPeerConnection(); b = new RTCPeerConnection(); } catch (e) { return terminer(false, "impossible de creer une connexion (" + e.message + ")"); }
+      a.onicecandidate = function (e) { if (e.candidate) { try { b.addIceCandidate(e.candidate); } catch (x) {} } };
+      b.onicecandidate = function (e) { if (e.candidate) { try { a.addIceCandidate(e.candidate); } catch (x) {} } };
+      var ch = a.createDataChannel("test");
+      b.ondatachannel = function (e) { e.channel.onopen = function () { terminer(true, "un canal de donnees s'ouvre normalement"); }; };
+      a.createOffer().then(function (o) { return a.setLocalDescription(o); })
+        .then(function () { return b.setRemoteDescription(a.localDescription); })
+        .then(function () { return b.createAnswer(); })
+        .then(function (an) { return b.setLocalDescription(an); })
+        .then(function () { return a.setRemoteDescription(b.localDescription); })
+        .catch(function (e) { terminer(false, "echange impossible (" + e.message + ")"); });
+      setTimeout(function () { terminer(false, "aucun canal ne s'ouvre en 8 s (etat " + (a.iceConnectionState || "?") + ") — le pair-a-pair est bloque sur cet appareil"); }, 8000);
+    });
+  }
+
+  /* ---------- 4. STUN : le reseau laisse-t-il sortir les adresses publiques ? ---------- */
+  function testStun() {
+    return new Promise(function (fin) {
+      var pc, types = {}, mdns = false, fait = false;
+      function terminer(txt, ok) { if (fait) return; fait = true; try { pc.close(); } catch (e) {} fin([ok, txt]); }
+      try {
+        pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] });
+      } catch (e) { return terminer("impossible de tester (" + e.message + ")", false); }
+      pc.onicecandidate = function (e) {
+        if (!e.candidate) return;
+        var c = e.candidate, t = c.type || "?";
+        types[t] = (types[t] || 0) + 1;
+        if (/\.local/.test(c.candidate || "")) mdns = true;
+      };
+      pc.createDataChannel("x");
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
+      setTimeout(function () {
+        var liste = Object.keys(types).map(function (k) { return k + " x" + types[k]; }).join(", ") || "aucune adresse trouvee";
+        if (types.srflx || types.relay) terminer("reseau ouvert, adresse publique obtenue (" + liste + ")", true);
+        else if (types.host) terminer("seules des adresses locales sont trouvees (" + liste + (mdns ? ", dont du mDNS" : "") + ") : le reseau bloque peut-etre STUN", false);
+        else terminer("aucune adresse (" + liste + ") : reseau tres ferme", false);
+      }, 6000);
+    });
+  }
+
+  /* ---------- 5. serveur de rencontre PeerJS ---------- */
+  function testServeur() {
+    return new Promise(function (fin) {
+      var ws, fait = false;
+      function terminer(ok, txt) { if (fait) return; fait = true; try { ws.close(); } catch (e) {} fin([ok, txt]); }
+      try {
+        ws = new WebSocket("wss://0.peerjs.com:443/peerjs?key=peerjs&id=diag-" + Math.random().toString(36).slice(2, 10) + "&token=diag");
+      } catch (e) { return terminer(false, "impossible d'ouvrir (" + e.message + ")"); }
+      ws.onopen = function () { terminer(true, "joignable (0.peerjs.com)"); };
+      ws.onerror = function () { terminer(false, "injoignable depuis cet appareil"); };
+      setTimeout(function () { terminer(false, "aucune reponse en 8 s"); }, 8000);
+    });
+  }
+
+  /* ---------- 6. PeerJS lui-meme ---------- */
+  function testPeerJs() {
+    return new Promise(function (fin) {
+      var fait = false;
+      function terminer(ok, txt) { if (fait) return; fait = true; fin([ok, txt]); }
+      var s = document.createElement("script");
+      s.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+      s.onerror = function () { terminer(false, "bibliotheque non chargee (reseau ou bloqueur)"); };
+      s.onload = function () {
+        if (typeof Peer === "undefined") return terminer(false, "bibliotheque absente");
+        var p;
+        try {
+          p = new Peer("diag-" + Math.random().toString(36).slice(2, 10), {
+            host: "0.peerjs.com", port: 443, path: "/", secure: true, key: "peerjs", debug: 0,
+            config: { iceServers: [{ urls: ["stun:stun.l.google.com:19302"] }] }
+          });
+        } catch (e) { return terminer(false, "creation impossible (" + e.message + ")"); }
+        p.on("open", function () { terminer(true, "connexion au serveur reussie"); try { p.destroy(); } catch (e) {} });
+        p.on("error", function (e) { terminer(false, "erreur : " + ((e && e.type) || "inconnue")); });
+        setTimeout(function () { terminer(false, "pas de reponse en 12 s"); }, 12000);
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  (async function () {
+    var r;
+    r = await testBoucle(); poser("t-boucle", r[0] ? "ok" : "ko", r[1]);
+    r = await testStun(); poser("t-stun", r[0] ? "ok" : "ko", r[1]);
+    r = await testServeur(); poser("t-serveur", r[0] ? "ok" : "ko", r[1]);
+    r = await testPeerJs(); poser("t-peerjs", r[0] ? "ok" : "ko", r[1]);
+
+    var bloques = ["t-webrtc", "t-boucle", "t-peerjs"].filter(function (id) { return document.getElementById(id).className === "ko"; });
+    if (bloques.length) {
+      conclure("ko", "Le pair-à-pair ne fonctionne pas sur cet appareil : le jeu ne peut pas connecter deux joueurs ici. Ouvrez le site dans Safari ou Chrome (pas depuis une application), ou utilisez un autre appareil.");
+    } else {
+      conclure("ok", "Cet appareil est capable de faire fonctionner le multijoueur. Si le jeu ne connecte toujours pas, le souci vient d'ailleurs : montrez ce résumé.");
+    }
+  })();
+
+  document.getElementById("copier").onclick = function () {
+    var t = resumeEl.value;
+    try {
+      resumeEl.select(); document.execCommand("copy");
+      this.textContent = "Copié";
+    } catch (e) {}
+    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
+  };
+})();
+</script>
+</body>
+</html>

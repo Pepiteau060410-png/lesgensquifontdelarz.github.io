@@ -657,7 +657,8 @@
     if (MP.role === "host") t = "MULTI · hôte · " + n + " joueur" + (n > 1 ? "s" : "");
     else if (MP.role === "client") t = "MULTI · connecté · " + n + " joueur" + (n > 1 ? "s" : "");
     else t = MP.on ? "MULTI · connexion…" : "SOLO";
-    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (MP.err && MP.role === "solo" && (!PK || PK.grave(MP.err)) ? " · reseau: " + (PK ? PK.describe(MP.err) : MP.err) : ""));
+    var alerte = PK ? PK.souci() : "";
+    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (alerte ? " · " + alerte : (MP.err && MP.role === "solo" && (!PK || PK.grave(MP.err)) ? " · reseau: " + (PK ? PK.describe(MP.err) : MP.err) : "")));
   }
   var _fin = finale;
   finale = function () { _fin(); mpSendFx(); };
@@ -763,9 +764,16 @@
     mpDestroyPeer(); mpClearAll(); var pr, done = false, c;
     try { pr = nouveauPeer(); } catch (e) { MP.retryT = setTimeout(mpTryHost, PK ? PK.delay() : 4000); return; }
     MP.peer = pr; MP.role = "solo"; mpStatus();
-    function fail(delay) { if (done) return; done = true; MP.role = "solo"; mpStatus(); clearTimeout(MP.retryT); MP.retryT = setTimeout(mpTryHost, delay != null ? delay : attendre()); }
+    var ouvert = false;
+    function fail(delay) {
+      if (done) return; done = true;
+      /* le serveur de rencontre a repondu mais le lien direct n'a pas pu
+         s'etablir : on le dit, au lieu de laisser "connexion..." sans fin */
+      if (ouvert && !MP.err) { MP.err = "webrtc"; signaler({ type: "webrtc" }); }
+      MP.role = "solo"; mpStatus(); clearTimeout(MP.retryT); MP.retryT = setTimeout(mpTryHost, delay != null ? delay : attendre());
+    }
     pr.on("open", function (id) {
-      MP.me = id; reussi(); c = pr.connect(HOST_ID, { reliable: true });
+      ouvert = true; MP.me = id; reussi(); c = pr.connect(HOST_ID, { reliable: true });
       var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
       c.on("open", function () {
         clearTimeout(to); MP.err = null; MP.role = "client"; MP.hostConn = c; MP.lastHostMsg = performance.now(); mpSafeSend(c, { t: "hi", name: MP.name, col: MP.col, st: MP.st }); mpStatus();

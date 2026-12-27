@@ -42,3 +42,87 @@ shared/reseau-peer.js   couche commune PeerJS : reglage du serveur de rencontre,
 
   Le multijoueur exige https (ou localhost) : en file:// le jeu affiche un
   message clair au lieu d'une erreur "network".
+
+--- BIBLIOTHEQUE D'ARMALDE : pages de livres ---
+bibliotheque/                 un fichier HTML par page de livre de la
+                              bibliotheque d'Armalde.
+bibliotheque/aracnus-pixelanus.html   premiere page (modele de depart).
+
+  Pour ajouter un livre :
+    1. copier une page existante dans bibliotheque/ et lui donner un nom
+       clair (ex. bibliotheque/le-flacon-de-cadef.html) ;
+    2. dans le haut du fichier, section "SECTION A MODIFIER", changer
+       TITLE, SUBTITLE et le texte TEXT (un bloc par paragraphe) ;
+    3. ajouter le livre dans js/04-bibliotheque-armalde.js, liste
+       FALLBACK_BOOKS :
+         { title: "Nom du livre", url: YY_BIB_ROOT + "bibliotheque/mon-fichier.html" }
+       (YY_BIB_ROOT est calcule automatiquement : le chemin marche depuis
+       toutes les pages du site).
+
+  Le chemin de chaque page est calcule a partir de l'adresse de la page du
+  site : il fonctionne donc aussi bien a la racine que dans un sous-dossier,
+  en local (fichier ouvert directement ou petit serveur) comme en ligne.
+  Si le fichier est introuvable, le lecteur n'affiche plus un cadre blanc :
+  il indique l'adresse exacte qu'il a essayee et propose de l'ouvrir dans un
+  onglet. Dans ce cas, verifier que le dossier bibliotheque/ est bien a cote
+  de index.html, avec le meme nom de fichier que dans FALLBACK_BOOKS.
+
+  Les pages s'ouvrent dans le lecteur integre de la bibliotheque (bouton
+  retour en haut). Ouvertes seules dans un onglet, leur fleche de retour
+  ramene a la page precedente, sinon a l'accueil du site (BACK_URL).
+  La mise en page est responsive : sous 520 px le texte passe a gauche
+  (la justification fait des trous sur un telephone), et rien ne depasse
+  plus en largeur (les taches du parchemin sont rentrees dans le cadre).
+
+--- VIBREUR (retour haptique) ---
+shared/haptique.js      petite vibration (10 ms) quand on appuie sur un
+                        bouton, un lien ou un controle du site.
+                        Charge sur index.html, 3d/index.html,
+                        multijoueur/index.html, kaploutch-hub.html et les
+                        pages de bibliotheque/.
+                        iPhone / Safari ne savent pas vibrer : le fichier
+                        ne fait rien et ne provoque aucune erreur.
+                        Reglage : window.YYVib.activer(false) pour couper
+                        (memorise dans le navigateur), activer(true) pour
+                        rallumer. Autres vibrations : YYVib.tap() (court),
+                        YYVib.ok() (reussi), YYVib.non() (refus),
+                        YYVib.buzz([20,40,20]) pour un motif libre.
+
+--- NOUVEL AN ---
+shared/nouvel-an.js     decorations de fin d'annee, actives du 27 decembre
+                        au 5 janvier (5 jours avant et 5 jours apres le
+                        1er janvier) :
+                          - feux d'artifice en arrivant sur l'accueil ;
+                          - encadre avec le compte a rebours jusqu'a la
+                            nouvelle annee, en haut de l'accueil (croix pour
+                            le masquer) ;
+                          - confettis a chaque changement de page, et feux
+                            d'artifice + confettis a chaque appui sur un
+                            bouton du site ;
+                          - du 1er au 5 janvier l'encadre affiche
+                            "BONNE ANNEE" a la place du compte a rebours.
+                        Hors periode, le fichier ne fait rien du tout.
+                        Les feux d'artifice durent environ 8 secondes et
+                        les confettis 7 secondes ; sur un clic de bouton,
+                        environ 3 secondes. Si le navigateur est regle sur
+                        "reduire les animations", les feux et confettis ne
+                        s'affichent pas (le compte a rebours reste).
+
+  MENU DEBUG : deux facons de l'ouvrir.
+    - au clavier : taper 159753 puis haut / bas / haut / bas ;
+    - sans clavier (telephone) : ouvrir le Journal des modifications (le
+      bouton rond en haut a gauche) et appuyer 5 fois sur la lettre "J"
+      du titre. Le journal se ferme et le menu debug s'affiche.
+  Le menu contient aussi un bouton "Diagnostic multijoueur : ouvrir la
+  page" qui lance diagnostic-multijoueur.html.
+
+  TESTER HORS PERIODE : menu debug du site (voir ci-dessus), section
+  "Nouvel An (test)" :
+    - Forcer la periode du Nouvel An
+    - Desactiver le Nouvel An
+    - Date reelle (automatique)
+    - Rejouer feux d'artifice + confettis
+  Le choix est memorise dans le navigateur, donc il tient d'une page a
+  l'autre ; "Date reelle (automatique)" remet tout en normal.
+  Depuis la console : __YYNouvelAn.forcer("on"), .forcer("off"),
+  .forcer(""), .rejouer().
