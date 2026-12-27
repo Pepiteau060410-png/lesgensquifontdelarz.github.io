@@ -81,13 +81,27 @@
   function glace() {
     var l = [{ urls: STUN }].concat(TURN);
     if (Array.isArray(window.__YY_TURN)) l = l.concat(window.__YY_TURN);
-    return { iceServers: l, sdpSemantics: "unified-plan" };
+    return { iceServers: l };
   }
 
+  /* Une page a-t-elle impose son propre serveur ou son propre relais ? */
+  function perso() {
+    if (Array.isArray(window.__yyPeerServers) && window.__yyPeerServers.length) return true;
+    if (Array.isArray(window.__YY_TURN) && window.__YY_TURN.length) return true;
+    return false;
+  }
+
+  /* REGLE : tant que personne n'impose de serveur, on appelle PeerJS comme la
+     premiere version du multijoueur le faisait (new Peer(id) / new Peer()),
+     sans passer aucun reglage. C'est ce qui marchait : PeerJS applique alors
+     ses propres adresses (0.peerjs.com, STUN et relais compris). Les reglages
+     maison ne servent que si une page impose un serveur ou un relais, pour ne
+     jamais remplacer ceux de PeerJS par une liste qui pourrait vieillir. */
   function create(id) {
     if (typeof Peer === "undefined") throw new Error("PeerJS non charge");
+    if (!perso()) return id ? new Peer(id) : new Peer();
     var v = courant();
-    var o = { host: v.host, port: v.port, path: v.path, secure: v.secure, key: v.key, config: glace(), debug: 0 };
+    var o = { host: v.host, port: v.port, path: v.path, secure: v.secure, key: v.key, config: glace() };
     return id ? new Peer(id, o) : new Peer(o);
   }
 
@@ -108,11 +122,15 @@
     essais = 0; echecs = 0; fatal = null; dernierOk = Date.now();
   }
 
-  /* attente avant nouvelle tentative : 1,2 s -> 2,4 s -> 4,8 s -> 9,6 s -> 19,2 s (max 20 s) */
+  /* attente avant nouvelle tentative : 0,8 s -> 1,6 s -> 3,2 s -> 6 s (max 6 s).
+     Une attente qui montait jusqu'a 20 s donnait l'impression que le
+     multijoueur ne repondait plus : on retrouve le rythme de la premiere
+     version, qui retentait en moins de 6 s, tout en gardant de quoi eviter
+     le blocage "trop de demandes" du serveur public. */
   function delay() {
-    var d = Math.min(20000, 1200 * Math.pow(2, Math.min(essais, 4)));
+    var d = Math.min(6000, 800 * Math.pow(2, Math.min(essais, 3)));
     essais++;
-    return Math.round(d + Math.random() * 600);
+    return Math.round(d + Math.random() * 500);
   }
 
   var TEXTES = {

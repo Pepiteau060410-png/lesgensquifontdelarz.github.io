@@ -26,6 +26,13 @@ shared/reseau-peer.js   couche commune PeerJS : reglage du serveur de rencontre,
   le jeu ne fait aucune rencontre. C'est pour cela que le jeu ne change
   jamais de serveur tout seul.
 
+  Salon de secours : le lobby des minijeux reserve un identifiant d'hote
+  parmi trois (yoleyole3d-minijeux-lobby-v2-host, puis -b, puis -c). Si un
+  ancien onglet garde le premier sans repondre, les joueurs passent au
+  suivant au bout de quatre essais, sinon ils resteraient bloques sur
+  "connexion..." devant un hote muet. Un hote seul sur un salon de secours
+  revient au principal au bout de 45 s.
+
   Par defaut : 0.peerjs.com (le serveur public de PeerJS).
 
   Pour utiliser un autre serveur (valable pour TOUS les joueurs d'un coup),
@@ -365,3 +372,61 @@ js/38-gazette-yoleyole.js
   modification, changer le ?v= de shared/meteo.js, shared/inventaire.js,
   js/21-port-gertrude.js, js/15-noyau-principal-yy-host.js et
   js/38-gazette-yoleyole.js.
+
+--- JOURNAL DES VERSIONS (CHANGE LOG) ---
+  Du plus recent au plus ancien. A completer a chaque modification, avec la
+  date, les fichiers touches et le nouveau ?v=.
+
+  27/12/2026 - MULTIJOUEUR : le lobby des minijeux se reconnecte tout seul
+    PeerJS est de nouveau appele comme dans la premiere version du
+    multijoueur (new Peer(id) et new Peer(), sans aucun reglage impose) :
+    c'est cette version la qui marchait. La couche shared/reseau-peer.js ne
+    remplace plus les reglages de PeerJS que si une page impose son propre
+    serveur de rencontre ou son propre relais (window.__yyPeerServers ou
+    window.__YY_TURN). L'option sdpSemantics, inutile et depreciee, est
+    retiree.
+    Attente entre deux essais ramenee a 0,8 s -> 6 s maximum (elle montait
+    jusqu'a 20 s, ce qui donnait l'impression que le multijoueur ne
+    repondait plus).
+    Nouveaux garde-fous : 25 s au lieu de 14-15 s avant de relancer un essai,
+    pour laisser sa chance a un reseau lent.
+    Le lobby essaie plusieurs identifiants d'hote a la suite
+    (yoleyole3d-minijeux-lobby-v2-host, puis -b, puis -c). Si un ancien
+    onglet reste ouvert quelque part et garde le premier identifiant sans
+    repondre, les joueurs passent au suivant au bout de quatre essais au
+    lieu de rester bloques sur "connexion...". Un hote seul sur un salon de
+    secours revient au salon principal au bout de 45 s.
+    La ligne d'etat affiche de nouveau la vraie cause d'un echec reseau,
+    meme quand un autre message est deja affiche.
+    Fichiers : shared/reseau-peer.js?v=20261229h,
+    multijoueur/js/multijoueur.js?v=20261229h (index.html, 3d/index.html et
+    multijoueur/index.html mis a jour).
+
+  27/12/2026 - NUIT ET BROUILLARD, TEMPETE, TAVERNE DES LUTINS, SORCIERE
+    La nuit s'applique aussi a l'ile des Yoleyole et se combine au brouillard
+    (ciel peint dans la scene, jamais un filtre par-dessus l'image). Les
+    animations vers Fugan et Articleland ont leur nuit.
+    Les jours de tempete, l'assemblee mondiale est annulee et les personnages
+    sont a la taverne d'Articleland.
+    Nouvelle taverne dans la ville des lutins (a la place d'une petite
+    maison), avec enseigne, lutins, musique et dialogues.
+    La sorciere du marais est remplacee par le dessin fourni
+    (img/sorciere-marais.png).
+    Fichiers : shared/meteo.js, js/16-ile-yoleyole.js, js/21-port-gertrude.js,
+    js/03-assemblee-yoleyole.js, js/15-noyau-principal-yy-host.js,
+    js/36-montagnes-lutins.js, js/37-marais.js, img/sorciere-marais.png.
+
+  27/12/2026 - LA GAZETTE DES YOLEYOLE
+    Petit stand vertical a cote de l'office de tourisme du port : il distribue
+    la gazette du jour (date, etat des evenements aleatoires, petites
+    annonces de lore). Une notification signale un nouveau numero 20 s apres
+    l'arrivee sur le site.
+    Fichier : js/38-gazette-yoleyole.js.
+
+  27/12/2026 - LA METEO DU SITE
+    Brouillard (1 chance sur 5 par jour, jamais en ete, 1 sur 2,5 en decembre
+    et janvier), tempete au port (1 sur 20), mode nuit de 19 h a 8 h, dans les
+    lieux en exterieur seulement. Le brouillard bloque la mongolfiere sauf
+    avec une lampe achetee au Grand Marche. Tout est forcable depuis le menu
+    debug.
+    Fichiers : shared/meteo.js, shared/inventaire.js, js/21-port-gertrude.js.

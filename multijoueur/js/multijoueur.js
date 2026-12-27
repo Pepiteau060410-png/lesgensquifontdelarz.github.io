@@ -615,7 +615,21 @@
      - Les suivants échouent à le réserver ("unavailable-id") et se connectent à l'hôte.
      - Si l'hôte part, chaque client retente de réserver HOST_ID : le premier qui y arrive devient le nouvel hôte,
        les autres se reconnectent à lui. Aucune autre donnée n'est stockée côté serveur. */
-  var HOST_ID = "yoleyole3d-minijeux-lobby-v2-host";
+  var HOST_BASE = "yoleyole3d-minijeux-lobby-v2-host";
+  /* Plusieurs identifiants d'hote, essayes dans l'ordre. Un ancien onglet
+     laisse ouvert (telephone verrouille, page en arriere-plan chez un autre
+     joueur) peut garder le premier identifiant reserve sans repondre : les
+     autres cherchaient alors un hote muet et restaient bloques sur
+     "connexion...". Apres plusieurs echecs, tout le monde passe au suivant et
+     les joueurs se retrouvent quand meme. */
+  var HOST_IDS = [HOST_BASE, HOST_BASE + "-b", HOST_BASE + "-c"];
+  var HOST_ID = HOST_IDS[0];
+  function hostSuivant() {
+    var i = HOST_IDS.indexOf(HOST_ID);
+    HOST_ID = HOST_IDS[(i + 1) % HOST_IDS.length];
+    if (MP) MP.rate = 0;
+    return HOST_ID;
+  }
   /* couche reseau commune (serveurs de rencontre, STUN, nouvelles tentatives) : voir shared/reseau-peer.js */
   var PK = window.YYPeerNet || null;
   function nouveauPeer(id) { return PK ? PK.create(id) : (id ? new Peer(id) : new Peer()); }
@@ -628,7 +642,7 @@
   var MPFREEN = { hats: 6, fx: 7 };
   var MPCOL = [0xff4a5a, 0x4ab0ff, 0xffd24a, 0xb06aff, 0x4aff9a, 0xff8a3a, 0xff6ac8, 0x7affea, 0xffffff, 0x2b2b3a, 0x8a5a31, 0x78cc58].concat(COSM.colors.map(function (x) { return hexInt(x.c); }));
   var MPSKIN = [0xf0c8a0, 0xffe0c8, 0xd9a066, 0x8d5524, 0x78cc58, 0xb8a0e8].concat(COSM.skins.map(function (x) { return hexInt(x.c); }));   /* teints (memes indices que chez le styliste d'Articleland) */
-  var MP = { peer: null, role: "solo", hostConn: null, conns: {}, me: null, others: {}, lastHostMsg: 0, retryT: null, joinT: null, essais: 0, cause: null, name: "Voyageur-" + Math.floor(1000 + Math.random() * 9000), col: MPCOL[Math.floor(Math.random() * MPCOL.length)], on: false };
+  var MP = { peer: null, role: "solo", hostConn: null, conns: {}, me: null, others: {}, lastHostMsg: 0, retryT: null, joinT: null, essais: 0, cause: null, rate: 0, name: "Voyageur-" + Math.floor(1000 + Math.random() * 9000), col: MPCOL[Math.floor(Math.random() * MPCOL.length)], on: false };
   MP.st = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];   /* [teint, chapeau, effet, visage, dos, compagnon] */
   function mpClamp(v, a, b) { v = v | 0; return v < a ? a : v > b ? b : v; }
   function swIdx() { for (var j = 0; j < COSM.fx.length; j++) if (COSM.fx[j].t && COSM.fx[j].m === "swarm") return MPFREEN.fx + j; return -1; }
@@ -663,7 +677,7 @@
     var cause = "";
     if (MP.role === "solo" && MP.cause) cause = " · reseau: " + (PK ? PK.describe(MP.cause) : MP.cause);
     else if (MP.err && MP.role === "solo" && (!PK || PK.grave(MP.err) || MP.essais >= 3)) cause = " · " + (PK ? PK.describe(MP.err) : MP.err) + (MP.essais >= 2 ? " (essai " + (MP.essais + 1) + ")" : "");
-    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (alerte ? " · " + alerte : cause));
+    mpEl.textContent = nA(t + " · " + MP.name + (MP.styled ? " · style charge" : "") + (alerte ? " · " + alerte : "") + cause);
   }
   var _fin = finale;
   finale = function () { _fin(); mpSendFx(); };
@@ -762,7 +776,7 @@
       MP.err = MP.err || "network"; MP.essais++; mpStatus();
       try { pr.destroy(); } catch (e) {}
       MP.retryT = setTimeout(mpTryHost, attendre());
-    }, 15000);
+    }, 25000);
     pr.on("open", function () { settled = true; clearTimeout(garde); MP.err = null; MP.cause = null; MP.essais = 0; MP.role = "host"; MP.me = HOST_ID; reussi(); mpStatus(); rtx("Vous êtes l'hôte de la partie"); });
     pr.on("connection", mpOnClient);
     pr.on("disconnected", function () { if (settled && !pr.destroyed) setTimeout(function () { if (!pr.destroyed && pr.disconnected) { try { pr.reconnect(); } catch (e) {} } }, 1500); });
@@ -784,11 +798,16 @@
       /* le serveur de rencontre a repondu mais le lien direct n'a pas pu
          s'etablir : on le dit, au lieu de laisser "connexion..." sans fin */
       if (ouvert && !MP.err) { MP.err = "webrtc"; signaler({ type: "webrtc" }); }
-      MP.essais++; MP.role = "solo"; mpStatus(); clearTimeout(MP.retryT); MP.retryT = setTimeout(mpTryHost, delay != null ? delay : attendre());
+      MP.essais++; MP.role = "solo";
+      /* l'hote ne repond pas : au bout de quatre essais on change de salon,
+         au lieu de tourner indefiniment sur un hote muet */
+      MP.rate = (MP.rate || 0) + 1;
+      if (MP.rate >= 4) { hostSuivant(); rtx("Lobby precedent injoignable : bascule sur un autre salon"); }
+      mpStatus(); clearTimeout(MP.retryT); MP.retryT = setTimeout(mpTryHost, delay != null ? delay : attendre());
     }
     /* garde-fou : si le pair ne s'ouvre jamais (serveur muet, reseau qui
        filtre), on relance au lieu de rester sur "connexion..." pour toujours */
-    garde = setTimeout(function () { if (!ouvert && !done) { MP.err = MP.err || "network"; fail(); } }, 14000);
+    garde = setTimeout(function () { if (!ouvert && !done) { MP.err = MP.err || "network"; fail(); } }, 25000);
     pr.on("open", function (id) {
       ouvert = true; clearTimeout(garde); MP.me = id; reussi(); c = pr.connect(HOST_ID, { reliable: true });
       var to = setTimeout(function () { if (!done && !(c && c.open)) fail(); }, 7000);
@@ -829,6 +848,7 @@
   /* --- côté client --- */
   function mpOnHostData(d) {
     if (!d) return;
+    MP.rate = 0;   /* l'hote repond : ce n'est pas un hote muet, on remet le compteur a zero */
     if (d.t === "st") {
       var seen = {};
       d.p.forEach(function (q) { if (q[0] === MP.me) return; seen[q[0]] = 1; mpUpsert(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]); });
@@ -849,6 +869,12 @@
   setInterval(function () {
     if (!MP.on || MP.role !== "host" || !MP.peer) return;
     var pr = MP.peer;
+    /* hote seul sur un salon de secours (voir HOST_IDS) : on revient au salon
+       principal au bout de 45 s, pour ne pas rester isole dans son coin */
+    if (HOST_ID !== HOST_BASE && !Object.keys(MP.conns).length) {
+      if (!MP.seul) MP.seul = Date.now();
+      else if (Date.now() - MP.seul > 45000) { HOST_ID = HOST_BASE; MP.seul = 0; mpTryHost(); return; }
+    } else MP.seul = 0;
     if (pr.destroyed) { mpTryHost(); return; }
     if (pr.disconnected) { try { pr.reconnect(); } catch (e) {} return; }
     if (!pr.open) { try { pr.reconnect(); } catch (e) {} }
