@@ -695,6 +695,35 @@
     return o;
   }
 
+  /* la taverne des lutins : meme style de maison que les autres, mais avec
+     une enseigne suspendue, des fenetres chaudes et de la musique dedans */
+  function taverneArt(x, y, w, h, st, seed) {
+    var o = house(x, y, w, h, st, seed), i, sy2 = y - h - 7;
+    /* l'enseigne part du cote ou il y a de la place : a droite des maisons de
+       gauche, a gauche des maisons de droite, pour ne jamais sortir du cadre */
+    var dir = (x + w / 2 > 100) ? -1 : 1;
+    var ax = dir > 0 ? x + w - 3 : x + 3, bx = dir > 0 ? ax + 2 : ax - 20;
+    var armX = dir > 0 ? ax : bx + 18;
+    /* lueur chaude qui deborde des fenetres */
+    o += R(x - 3, y - h + 2, w + 6, 14, "rgba(255,157,46,.10)") + R(x - 1, y - h + 4, w + 2, 10, "rgba(255,190,80,.12)");
+    /* potence et enseigne suspendue */
+    o += R(ax, sy2, 1, 7, "#3a2a1a") + R(Math.min(ax, armX), sy2, Math.abs(armX - ax) + 1, 1, "#3a2a1a") + R(bx + (dir > 0 ? 1 : 17), sy2, 1, 3, "#3a2a1a");
+    o += R(bx, sy2 + 3, 18, 8, "#f0e2c4") + R(bx, sy2 + 3, 18, 1, INK) + R(bx, sy2 + 10, 18, 1, INK);
+    o += R(bx, sy2 + 3, 1, 8, INK) + R(bx + 17, sy2 + 3, 1, 8, INK);
+    /* une choppe sur l'enseigne */
+    o += R(bx + 2, sy2 + 5, 3, 4, "#ffd84a") + R(bx + 5, sy2 + 6, 1, 2, "#ffd84a") + R(bx + 2, sy2 + 5, 3, 1, "#fff0a8");
+    o += '<text x="' + (bx + 10.5) + '" y="' + (sy2 + 9.3) + '" font-family="monospace" font-size="2.45" font-weight="700" fill="#2b1d14" text-anchor="middle">TAVERNE</text>';
+    /* lanterne a l'autre bout du toit */
+    o += R(x + 1, y - h - 4, 1, 4, "#3a2a1a") + R(x - 1, y - h, 4, 4, "#ffb347") + R(x - 1, y - h, 4, 1, "#ffe08a") + R(x - 2, y - h + 4, 6, 1, INK);
+    /* un tonneau et un banc devant la porte */
+    o += R(x + w - 2, y - 7, 6, 7, "#8a5a31") + R(x + w - 2, y - 7, 6, 1, "#a9784a") + R(x + w - 2, y - 4, 6, 1, "#5d3b1e") + R(x + w - 2, y - 7, 1, 7, INK) + R(x + w + 3, y - 7, 1, 7, INK);
+    o += R(x - 8, y - 4, 7, 2, "#6b4a2a") + R(x - 8, y - 4, 7, 1, "#9a7248") + R(x - 7, y - 2, 1, 2, "#3a2a1a") + R(x - 3, y - 2, 1, 2, "#3a2a1a");
+    /* notes de musique qui s'echappent de la porte */
+    o += R(x + Math.floor(w / 2) + 6, y - 16, 1, 4, "#ffd84a") + R(x + Math.floor(w / 2) + 7, y - 16, 2, 1, "#ffd84a") + R(x + Math.floor(w / 2) + 9, y - 19, 1, 4, "#ffd84a") + R(x + Math.floor(w / 2) + 10, y - 19, 2, 1, "#ffd84a");
+    o += '<g data-hot="taverne" style="cursor:pointer">' + R(x - 10, y - h - 14, w + 28, h + 24, "rgba(0,0,0,0)") + '</g>';
+    return o;
+  }
+
   /* petites icones pixel du bazar */
   function ico(k) {
     var o = "";
@@ -786,10 +815,14 @@
       var w = 22 + Math.round(r() * 14), h = 22 + Math.round(r() * 16);
       spots.push([side, y, w, h, i]);
     }
+    /* la taverne prend la place d'une des plus larges maisons du bas de la ville */
+    var tavI = -1, tavW = 0;
+    for (i = 0; i < spots.length; i++) if (spots[i][1] > 620 && spots[i][1] < 1080 && spots[i][2] > tavW) { tavW = spots[i][2]; tavI = i; }
     for (i = 0; i < spots.length; i++) {
       side = spots[i][0]; y = spots[i][1]; var w2 = spots[i][2], h2 = spots[i][3];
       x = side ? cliffR(y) - 6 : cliffL(y) - w2 + 6;
-      o += house(x, y, w2, h2, spots[i][4], 100 + i * 7);
+      if (i === tavI) o += taverneArt(x, y, w2, h2, spots[i][4], 100 + i * 7);
+      else o += house(x, y, w2, h2, spots[i][4], 100 + i * 7);
     }
     /* les maisons du vide central, sur leurs piliers */
     var mids = [[78, 236, 26, 30, 5], [122, 342, 30, 26, 10], [84, 462, 24, 34, 7], [118, 580, 28, 28, 14], [80, 712, 30, 32, 3], [120, 832, 26, 24, 11]];
@@ -1053,6 +1086,9 @@
         row.appendChild(ic); row.appendChild(tx); row.appendChild(b); ecLs.appendChild(row);
       })(DANSES[i]);
     }
+    var tavHot = sh.querySelector('[data-hot="taverne"]');
+    if (tavHot) tavHot.addEventListener("click", function (e) { e.stopPropagation(); openTaverne(); });
+
     var ecHot = sh.querySelector('[data-hot="ecole"]');
     if (ecHot) ecHot.addEventListener("click", function (e) { e.stopPropagation(); ec.classList.add("on"); ecMs.textContent = ""; ecRender(); });
     ec.querySelector(".sp-x").addEventListener("click", function (e) { e.stopPropagation(); ec.classList.remove("on"); });
@@ -1066,6 +1102,228 @@
     }, true);
   }
 
+
+  /* ---------------------------------------------------------- la taverne */
+  var CSS_TV = [
+    ':host{all:initial}*{box-sizing:border-box}',
+    '.tv{position:fixed;inset:0;overflow:hidden;background:#180f0a;font-family:"Courier New",Courier,monospace;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
+    '.tv-art{position:absolute;inset:0}',
+    '.tv-art svg{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}',
+    '.tv-title{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;pointer-events:none;',
+    ' background:#2b201c;border:4px solid #0b0705;box-shadow:inset 0 0 0 3px #5b4a30,4px 4px 0 rgba(0,0,0,.5);padding:5px 14px;color:#ffd84a;',
+    ' font-weight:700;font-size:clamp(10px,2.6vw,14px);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}',
+    '@media (max-width:640px){.tv-title{top:calc(62px + env(safe-area-inset-top))}}',
+    '.tv-back{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:7;',
+    ' font:700 13px "Courier New",monospace;color:#2b1d14;background:#f4efe3;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:9px 12px;cursor:pointer;min-height:42px}',
+    '.tv-son{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:7;',
+    ' font:700 12px "Courier New",monospace;color:#2b1d14;background:#ffd84a;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:9px 11px;cursor:pointer;min-height:42px}',
+    '.tv-son.off{background:#c9c1b2;color:#5a5348}',
+    '.tv-hint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;pointer-events:none;',
+    ' background:#fffbe8;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:7px 13px;font-weight:700;font-size:clamp(11px,3vw,14px);color:#2b1d14;transition:opacity .5s}',
+    '.tv-hint.gone{opacity:0}',
+    '.dlg{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);z-index:9;',
+    ' width:min(600px,93vw);background:#f7f3ea;border:4px solid #111;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #c9c1b2,7px 7px 0 #111;',
+    ' padding:12px 14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;cursor:pointer}',
+    '.dlg.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}',
+    '.dlg .nm{font:700 12px "Courier New",monospace;letter-spacing:.14em;color:#a3241a;text-transform:uppercase;margin-bottom:5px}',
+    '.dlg .tx{font:15px/1.45 Georgia,serif;color:#221a14}',
+    '.dlg .nx{margin-top:6px;font:700 10px "Courier New",monospace;letter-spacing:.1em;color:#8a7a5c;text-align:right}',
+    '.tv-l{position:absolute;z-index:3;transform:translate(-50%,-100%);image-rendering:pixelated;cursor:pointer;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.5))}',
+    '.tv-glow{position:absolute;left:4%;bottom:6%;width:30%;height:50%;z-index:2;pointer-events:none;',
+    ' background:radial-gradient(closest-side,rgba(255,150,40,.30),rgba(255,120,20,0));animation:tvp 2.8s ease-in-out infinite alternate}',
+    '@keyframes tvp{from{opacity:.72}to{opacity:1}}',
+    '.tv-note{position:absolute;z-index:3;pointer-events:none;color:#ffd84a;font-weight:700;font-size:clamp(11px,2.6vw,16px);opacity:0;animation:tvn 6s linear infinite}',
+    '@keyframes tvn{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-70px) translateX(14px)}}'
+  ].join("");
+
+  var TV_SAY = {
+    taverniere: ["Bienvenue au Chaudron, voyageur. On sert de la biere de champignon, du cidre de racine, et un ragoût qui a vu passer trois hivers.",
+      "Assieds-toi ou tu veux. Ici, personne ne te demandera d'ou tu viens : la moitie des clients ne s'en souvient plus."],
+    musicien: ["La musique, ici, c'est comme l'air : il en faut, sinon on s'etouffe.",
+      "Ce refrain vient des galeries basses. On le joue depuis si longtemps que meme la roche le connait."],
+    buveur1: ["On descend ici pour oublier la surface. Enfin... ceux qui y sont alles.",
+      "Moi je suis ne en bas. Le soleil, j'en ai entendu parler comme d'une lampe qui ne s'eteint jamais. Ca doit etre epuisant."],
+    buveur2: ["Parait que les jours de tempete, la-haut, personne ne peut traverser le port. Alors les grands personnages descendent boire ici.",
+      "On les reconnait a leur mine : ils commandent deux chopes et parlent de l'assemblee mondiale qui n'aura pas lieu."]
+  };
+
+  /* le decor de la taverne, dessine en pixel : pierre, bois, feu et chopes */
+  function taverneInterieur() {
+    var o = "", i, r = rng(41), x, y;
+    /* mur de pierre */
+    o += R(0, 0, 200, 120, "#241610");
+    for (i = 0; i < 150; i++) {
+      x = Math.round(r() * 196); y = Math.round(r() * 92);
+      o += R(x, y, 6 + Math.round(r() * 10), 3 + Math.round(r() * 3), r() < .5 ? "#2b1a12" : "#2f1d14");
+    }
+    /* poutres du plafond */
+    o += R(0, 0, 200, 9, "#3a2a1a") + R(0, 8, 200, 2, "rgba(10,7,5,.6)");
+    for (i = 0; i < 5; i++) o += R(10 + i * 42, 9, 4, 84, "#2f2216");
+    o += R(0, 9, 200, 1, "rgba(255,190,120,.08)");
+    /* sol de planches */
+    o += R(0, 92, 200, 28, "#4a3320");
+    for (i = 0; i < 7; i++) o += R(0, 94 + i * 4, 200, 1, "rgba(20,12,8,.45)");
+    for (i = 0; i < 12; i++) o += R(Math.round(r() * 198), 92, 1, 28, "rgba(20,12,8,.4)");
+    o += R(0, 91, 200, 2, "rgba(10,6,4,.7)");
+    /* cheminee, a gauche */
+    o += R(4, 46, 46, 4, "#6b5c4a") + R(4, 46, 46, 1, "#8b7a64") + R(4, 50, 46, 2, "rgba(10,7,5,.6)");
+    o += R(6, 52, 42, 42, "#3f332a");
+    for (i = 0; i < 26; i++) o += R(6 + Math.round(r() * 36), 52 + Math.round(r() * 38), 6, 3, r() < .5 ? "#463930" : "#372c25");
+    o += R(12, 64, 30, 30, "#120a06");
+    o += R(14, 76, 26, 18, "#ff7a1a") + R(17, 80, 20, 14, "#ff9d2e") + R(20, 84, 14, 10, "#ffd84a") + R(23, 87, 8, 6, "#fff0a8");
+    o += R(16, 72, 3, 4, "#ff9d2e") + R(26, 70, 3, 5, "#ff7a1a") + R(35, 73, 3, 3, "#ff9d2e");
+    o += R(12, 64, 30, 1, "#3f332a") + R(12, 64, 1, 30, "#3f332a") + R(41, 64, 1, 30, "#3f332a");
+    /* bûches */
+    o += R(17, 88, 16, 3, "#5a3a22") + R(17, 88, 16, 1, "#8a5a31") + R(20, 85, 12, 3, "#4a2f1c");
+    /* etageres a bouteilles, a droite */
+    o += R(124, 40, 62, 2, "#5a3f28") + R(124, 54, 62, 2, "#5a3f28");
+    for (i = 0; i < 11; i++) {
+      x = 128 + i * 5.3;
+      o += R(x, 34, 2, 6, ["#4a8fff", "#78cc58", "#d9362b", "#ffd84a"][i % 4]) + R(x, 33, 2, 1, "#f0e2c4");
+      o += R(x, 48, 2, 6, ["#78cc58", "#d9362b", "#ffd84a", "#4a8fff"][i % 4]) + R(x, 47, 2, 1, "#f0e2c4");
+    }
+    /* tonneaux derriere le comptoir */
+    o += R(130, 62, 12, 14, "#7d5f3c") + R(130, 62, 12, 1, "#9a7a4e") + R(130, 66, 12, 1, "#4a3524") + R(130, 72, 12, 1, "#4a3524") + R(130, 62, 1, 14, INK) + R(141, 62, 1, 14, INK);
+    o += R(146, 64, 10, 12, "#6b4a2a") + R(146, 64, 10, 1, "#8a5a31") + R(146, 69, 10, 1, "#4a3524") + R(146, 64, 1, 12, INK) + R(155, 64, 1, 12, INK);
+    /* le comptoir */
+    o += R(118, 74, 78, 4, "#8a5a31") + R(118, 74, 78, 1, "#a9784a") + R(118, 77, 78, 1, "rgba(10,7,5,.55)");
+    o += R(120, 78, 74, 16, "#5d3b1e") + R(120, 78, 74, 1, "#6b4a2a");
+    for (i = 0; i < 7; i++) o += R(124 + i * 10, 78, 1, 16, "rgba(20,12,8,.4)");
+    /* chopes sur le comptoir */
+    o += R(126, 69, 4, 5, "#f0e2c4") + R(126, 69, 4, 2, "#ffd84a") + R(130, 70, 1, 3, "#f0e2c4");
+    o += R(134, 70, 3, 4, "#f0e2c4") + R(134, 70, 3, 2, "#ffd84a");
+    o += R(176, 69, 4, 5, "#f0e2c4") + R(176, 69, 4, 2, "#ffd84a") + R(180, 70, 1, 3, "#f0e2c4");
+    /* deux tables avec bancs, au centre */
+    [[52, 84], [92, 88]].forEach(function (tb, n) {
+      var tx = tb[0], ty = tb[1];
+      o += R(tx - 2, ty, 26, 3, "#8a5a31") + R(tx - 2, ty, 26, 1, "#a9784a") + R(tx - 2, ty + 3, 26, 1, "rgba(10,7,5,.55)");
+      o += R(tx, ty + 4, 2, 8, "#5d3b1e") + R(tx + 20, ty + 4, 2, 8, "#5d3b1e");
+      o += R(tx - 6, ty + 2, 4, 2, "#6b4a2a") + R(tx + 24, ty + 2, 4, 2, "#6b4a2a");
+      o += R(tx - 6, ty + 6, 1, 6, "#3a2a1a") + R(tx + 27, ty + 6, 1, 6, "#3a2a1a");
+      o += R(tx + 4, ty - 3, 3, 3, "#f0e2c4") + R(tx + 4, ty - 3, 3, 1, "#ffd84a");
+      o += R(tx + 13, ty - 3, 3, 3, "#f0e2c4") + R(tx + 13, ty - 3, 3, 1, "#ffd84a");
+      if (n === 1) o += R(tx + 8, ty - 6, 8, 3, "#d9c9a8") + R(tx + 8, ty - 6, 8, 1, "#f0e2c4");
+    });
+    /* petit estrade pour le musicien */
+    o += R(32, 86, 34, 4, "#5a3f28") + R(32, 86, 34, 1, "#7d5f3c") + R(32, 90, 34, 2, "rgba(10,7,5,.55)");
+    /* tapis use devant le feu */
+    o += R(14, 94, 34, 3, "#7a2a1a") + R(16, 95, 30, 1, "#a3241a");
+    /* lanternes suspendues */
+    [[36, 16], [100, 12], [162, 18]].forEach(function (l) {
+      o += R(l[0], 9, 1, l[1] - 9, "#3a2a1a");
+      o += R(l[0] - 3, l[1], 7, 7, "#2b2118") + R(l[0] - 2, l[1] + 1, 5, 5, "#ffb347") + R(l[0] - 2, l[1] + 1, 5, 1, "#fff0a8");
+      o += R(l[0] - 4, l[1] - 1, 9, 9, "rgba(255,157,46,.10)");
+    });
+    return o;
+  }
+
+  function openTaverne() {
+    if (D.getElementById("lutintaverne-host")) return;
+    var host = D.createElement("div"); host.id = "lutintaverne-host";
+    host.style.cssText = "position:fixed;inset:0;z-index:2147483311;display:block";
+    var sh = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+    var art = '<svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid slice">' + taverneInterieur() + '</svg>';
+    sh.innerHTML = "<style>" + CSS_TV + "</style>" +
+      '<div class="tv"><div class="tv-art">' + art + '</div><div class="tv-glow"></div>' +
+      '<div class="tv-note" style="left:30%;bottom:44%;animation-delay:.4s">♪</div>' +
+      '<div class="tv-note" style="left:38%;bottom:50%;animation-delay:2.6s">♫</div>' +
+      '<div class="tv-note" style="left:24%;bottom:52%;animation-delay:4.4s">♪</div>' +
+      '<div class="tv-title">La taverne du Chaudron</div>' +
+      '<button class="tv-back" type="button">← La ville</button>' +
+      '<button class="tv-son" type="button">Son : oui</button>' +
+      '<div class="tv-hint" id="tvHint">Clique sur les lutins pour discuter</div>' +
+      '<div class="dlg" id="tvDlg"><div class="nm">La taverne</div><div class="tx"></div><div class="nx">clique pour continuer</div></div>' +
+      '</div>';
+    (D.documentElement || D.body).appendChild(host);
+
+    var alive = true, closed = false, mt = 0, audio = null, muted = false;
+    var oH = D.documentElement.style.overflow, oB = D.body.style.overflow;
+    D.documentElement.style.overflow = "hidden"; D.body.style.overflow = "hidden";
+    var dlg = sh.getElementById("tvDlg"), dtx = dlg.querySelector(".tx"), dnm = dlg.querySelector(".nm");
+    var hint = sh.getElementById("tvHint"), dlgLines = [], dlgI = 0;
+
+    function say(name, lines) { dlgLines = lines.slice(); dlgI = 0; dnm.textContent = name; dtx.textContent = dlgLines[0]; dlg.classList.add("on"); hint.classList.add("gone"); }
+    dlg.addEventListener("click", function () {
+      dlgI++;
+      if (dlgI < dlgLines.length) { dtx.textContent = dlgLines[dlgI]; return; }
+      dlg.classList.remove("on");
+    });
+
+    /* les habitues, poses dans la salle : dessines dans le repere de l'image,
+       donc toujours sur le plancher quelle que soit la taille de l'ecran */
+    var POSE = [["musicien", "a", 46, 103, 24], ["buveur1", "b", 66, 102, 25], ["buveur2", "a", 100, 104, 24], ["taverniere", "b", 132, 105, 27]];
+    var lutinsSvg = "";
+    POSE.forEach(function (p) {
+      var hh = p[4], ww = hh * .55, cx = p[2], fy = p[3];
+      lutinsSvg += '<g data-tv="' + p[0] + '" style="cursor:pointer"><image href="' + LUT_IMG[p[1]] +
+        '" x="' + (cx - ww / 2).toFixed(1) + '" y="' + (fy - hh).toFixed(1) +
+        '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) +
+        '" preserveAspectRatio="xMidYMax meet" style="image-rendering:pixelated"/></g>';
+    });
+    var svgArt = sh.querySelector(".tv-art svg");
+    if (svgArt) svgArt.insertAdjacentHTML("beforeend", lutinsSvg);
+    [].forEach.call(sh.querySelectorAll("[data-tv]"), function (im) {
+      im.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var k = im.getAttribute("data-tv");
+        say(k === "taverniere" ? "La taverniere" : k === "musicien" ? "Le musicien" : "Un habitué", TV_SAY[k]);
+      });
+    });
+
+    /* la musique de la taverne : une petite boucle, reglable */
+    var sonBtn = sh.querySelector(".tv-son");
+    function startMusic() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ac;
+      try { ac = new AC(); } catch (e) { return; }
+      var master = ac.createGain(); master.gain.value = muted ? 0 : .11; master.connect(ac.destination);
+      var MEL = [[62, 1], [65, 1], [69, 1], [65, 1], [62, 1], [69, 1], [72, 2], [70, 1], [69, 1], [65, 1], [62, 1], [60, 1], [58, 1], [62, 2],
+        [62, 1], [65, 1], [69, 1], [65, 1], [62, 1], [69, 1], [72, 2], [74, 1], [72, 1], [69, 1], [65, 1], [69, 2], [62, 2]];
+      var BEAT = .3, i = 0, bass = [38, 41, 43, 36], bn = 0, end = ac.currentTime + .2;
+      function fq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function tone(at, midi, dur, vol, type) {
+        var os = ac.createOscillator(), g = ac.createGain();
+        os.type = type || "triangle"; os.frequency.value = fq(midi);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(vol, at + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, at + dur * .92);
+        os.connect(g); g.connect(master); os.start(at); os.stop(at + dur + .02);
+      }
+      function sched() {
+        if (!alive || !ac) return;
+        while (end < ac.currentTime + .6) {
+          var n = MEL[i % MEL.length], d = n[1] * BEAT;
+          tone(end, n[0], d * .92, .2);
+          if (i % 4 === 0) { tone(end, bass[bn % 4], BEAT * 3.6, .16, "sine"); bn++; }
+          end += d; i++;
+        }
+        mt = setTimeout(sched, 200);
+      }
+      sched();
+      audio = { ac: ac, master: master };
+    }
+    startMusic();
+    sonBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      muted = !muted;
+      sonBtn.textContent = muted ? "Son : non" : "Son : oui";
+      sonBtn.classList.toggle("off", muted);
+      if (audio) { try { audio.master.gain.value = muted ? 0 : .11; } catch (err) {} }
+    });
+
+    function close() {
+      if (closed) return; closed = true; alive = false;
+      clearTimeout(mt);
+      if (audio) { try { audio.ac.close(); } catch (e) {} }
+      host.remove();
+      D.documentElement.style.overflow = oH; D.body.style.overflow = oB;
+    }
+    sh.querySelector(".tv-back").addEventListener("click", close);
+    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc, true); } }, true);
+  }
+
   window.__openMontagnes = function (onClose) { try { openMontagnes(onClose); } catch (e) {} };
   window.__openLutinVille = function (onClose) { try { openVille(onClose); } catch (e) {} };
+  window.__openTaverneLutins = function () { try { openTaverne(); } catch (e) {} };
 })();

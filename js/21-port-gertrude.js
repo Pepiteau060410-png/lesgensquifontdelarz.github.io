@@ -134,6 +134,14 @@
        (40 px apres le milieu de l'office, qui mesure 54 px de large) */
     function gazX() { return WL * POS.off + 40; }
     var cadHere = Math.random() < 2 / 3; /* une chance sur trois que Cadef soit ailleurs (dans une autre dimension) */
+
+    /* ---------- meteo : brouillard, tempete, nuit (voir shared/meteo.js) ---------- */
+    function M() { return window.YYMeteo || null; }
+    /* l'etat est relu une fois par image, pas a chaque appel de dessin */
+    var tCache = { t: -1, v: false };
+    function tempete() { if (tCache.t === T) return tCache.v; var m = M(); tCache.t = T; tCache.v = !!(m && m.tempete()); return tCache.v; }
+    function volCheck() { var m = M(); if (!m) return true; var r = m.volPossible(); if (r.ok) return true; m.volRefus(r.raison); return false; }
+    function volPrendre() { var m = M(); if (m) m.volPrendre(); }
     function R(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
     function disc(x, y, r, c) { g.fillStyle = c; for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * .5) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }
     function ell(cx, cy, rx, ry, c) { g.fillStyle = c; for (var dy = -ry; dy <= ry; dy++) { var w = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry))); g.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2, 1); } }
@@ -153,7 +161,36 @@
     }
 
     /* ---------- dessin des elements ---------- */
+    function nnuit() { return !!(window.YYMeteo && window.YYMeteo.nuit()); }
+    function nbrume() { return !!(window.YYMeteo && window.YYMeteo.brouillard()); }
+    /* nuit : ciel noir, etoiles, plus de soleil */
+    function drawNightSky() {
+      for (var y = 0; y < hz; y++) { var t = y / hz; R(0, y, W, 1, "rgb(" + Math.round(4 + 10 * t) + "," + Math.round(6 + 14 * t) + "," + Math.round(15 + 38 * t) + ")"); }
+      /* quelques nuages tres sombres, a peine visibles */
+      clouds.forEach(function (c) { var x = ((c.x - cam * .4 + T * .002) % (WL * 1.2 + 80)); if (x < -40) x += WL * 1.2 + 80; x = Math.round(x - 20); g.globalAlpha = .2; R(x, c.y, c.w, 5, "#2b3552"); R(x + 4, c.y - 3, c.w * .55, 4, "#2b3552"); g.globalAlpha = 1; });
+      /* l'ile lointaine en silhouette */
+      var ix = sx(WL * .96, .85), iy = hz;
+      ell(ix, iy, 26, 7, "#0a1428"); R(ix - 26, iy, 52, 3, "#0a1428");
+    }
+    /* brouillard : ciel gris et nuageux, sans soleil */
+    function drawFogSky() {
+      for (var y = 0; y < hz; y++) { var t = y / hz; R(0, y, W, 1, "rgb(" + Math.round(148 + 36 * t) + "," + Math.round(154 + 36 * t) + "," + Math.round(166 + 32 * t) + ")"); }
+      clouds.forEach(function (c) { var x = ((c.x - cam * .4 + T * .002) % (WL * 1.2 + 80)); if (x < -40) x += WL * 1.2 + 80; x = Math.round(x - 20); g.globalAlpha = .55; R(x, c.y, c.w, 5, "#c9ced7"); R(x + 4, c.y - 3, c.w * .55, 4, "#c9ced7"); g.globalAlpha = 1; });
+      var ix = sx(WL * .96, .85), iy = hz; g.globalAlpha = .5;
+      ell(ix, iy, 26, 7, "#728086"); R(ix - 26, iy, 52, 3, "#728086"); g.globalAlpha = 1;
+    }
+    /* nuit et brume ensemble : ciel de nuit gris et bas, sans etoiles */
+    function drawNightFogSky() {
+      for (var y = 0; y < hz; y++) { var t = y / hz; R(0, y, W, 1, "rgb(" + Math.round(46 + 34 * t) + "," + Math.round(50 + 36 * t) + "," + Math.round(58 + 38 * t) + ")"); }
+      clouds.forEach(function (c) { var x = ((c.x - cam * .4 + T * .002) % (WL * 1.2 + 80)); if (x < -40) x += WL * 1.2 + 80; x = Math.round(x - 20); g.globalAlpha = .38; R(x, c.y, c.w, 5, "#545a64"); R(x + 4, c.y - 3, c.w * .55, 4, "#5c626c"); g.globalAlpha = 1; });
+      var ix = sx(WL * .96, .85), iy = hz; g.globalAlpha = .6;
+      ell(ix, iy, 26, 7, "#1a2130"); R(ix - 26, iy, 52, 3, "#1a2130"); g.globalAlpha = 1;
+    }
     function drawSky() {
+      if (tempete()) { drawStormSky(); return; }
+      if (nnuit() && nbrume()) { drawNightFogSky(); return; }
+      if (nnuit()) { drawNightSky(); return; }
+      if (nbrume()) { drawFogSky(); return; }
       for (var y = 0; y < hz; y++) { var t = y / hz; R(0, y, W, 1, "rgb(" + Math.round(110 + 110 * t) + "," + Math.round(190 + 45 * t) + "," + Math.round(255 - 10 * t) + ")"); }
       var s = sx(WL * .82, .9); disc(s, 18, 8, "#fff3b0"); disc(s, 18, 6, "#ffe066");
       clouds.forEach(function (c) { var x = ((c.x - cam * .4 + T * .004) % (WL * 1.2 + 80)); if (x < -40) x += WL * 1.2 + 80; x = Math.round(x - 20); R(x, c.y, c.w, 5, "#fff"); R(x + 4, c.y - 3, c.w * .55, 4, "#fff"); R(x + 2, c.y + 5, c.w - 4, 1, "#cfe6ff"); });
@@ -161,7 +198,29 @@
       var ix = sx(WL * .96, .85), iy = hz;
       ell(ix, iy, 26, 7, "#3a8a4a"); R(ix - 26, iy, 52, 3, "#2f7a3f"); R(ix - 2, iy - 14, 4, 8, "#e8e8f0"); R(ix - 3, iy - 15, 6, 2, "#c9c9d6"); R(ix + 12, iy - 10, 1, 7, "#6a4a2a"); R(ix + 9, iy - 11, 7, 2, "#2a7a3a");
     }
+    function drawStormSky() {
+      for (var y = 0; y < hz; y++) { var t = y / hz; R(0, y, W, 1, "rgb(" + Math.round(56 + 34 * t) + "," + Math.round(62 + 36 * t) + "," + Math.round(76 + 40 * t) + ")"); }
+      /* nuages bas, presque noirs, pousses par le vent */
+      clouds.forEach(function (c) { var x = ((c.x - cam * .4 + T * .05 * (1 + c.w / 40)) % (WL * 1.2 + 80)); if (x < -40) x += WL * 1.2 + 80; x = Math.round(x - 20); R(x, c.y, c.w + 6, 6, "#2e3542"); R(x + 4, c.y - 4, c.w * .6, 5, "#3b4351"); R(x + 2, c.y + 6, c.w - 2, 1, "#252b36"); });
+      /* l'ile lointaine, a moitie effacee par la pluie */
+      var ix = sx(WL * .96, .85), iy = hz;
+      g.globalAlpha = .55; ell(ix, iy, 26, 7, "#2b5a3a"); R(ix - 26, iy, 52, 3, "#245032"); R(ix - 2, iy - 14, 4, 8, "#c8ccd4"); g.globalAlpha = 1;
+      /* rideau de pluie sur l'horizon */
+      g.globalAlpha = .3; R(0, hz - 6, W, 7, "#8a94a6"); g.globalAlpha = 1;
+    }
+    function drawStormSea() {
+      for (var y = hz; y < H; y++) { var t = (y - hz) / (H - hz); R(0, y, W, 1, "rgb(" + Math.round(38 - 18 * t) + "," + Math.round(78 - 38 * t) + "," + Math.round(104 - 40 * t) + ")"); }
+      /* cretes blanches, plus nombreuses et plus hautes */
+      for (var i = 0; i < 90; i++) {
+        var wy = hz + 2 + Math.floor(hash(i * 5) * (qy - hz + 12)), wx = ((hash(i * 11) * WL * 1.1 - cam * (.6 + wy / H * .4) + T * .06 * (1 + i % 3)) % (W + 20) + W + 20) % (W + 20) - 10;
+        var hh = 1 + (i % 3); R(wx, wy, 5 + i % 5, hh, i % 4 ? "rgba(226,240,252,.55)" : "rgba(255,255,255,.75)");
+      }
+      /* brume sombre cote puits, comme d'habitude mais plus dense */
+      for (var x = 0; x < W; x += 3) { var wxx = cam + x, d = Math.max(0, 1 - wxx / (WL * .42)); if (d > 0) { g.globalAlpha = d * .6; R(x, 0, 3, H, "#080c22"); g.globalAlpha = 1; } }
+      jellies.forEach(function (j) { var jx = sx(j.x, 1), jy = j.y + Math.round(Math.sin(T / 700 + j.p) * 3); if (jx < -12 || jx > W + 12) return; g.globalAlpha = .3 + .15 * Math.sin(T / 400 + j.p); ell(jx, jy, 4, 3, j.c); g.globalAlpha = 1; });
+    }
     function drawSea() {
+      if (tempete()) { drawStormSea(); return; }
       for (var y = hz; y < H; y++) { var t = (y - hz) / (H - hz); R(0, y, W, 1, "rgb(" + Math.round(70 - 40 * t) + "," + Math.round(150 - 60 * t) + "," + Math.round(210 - 50 * t) + ")"); }
       for (var i = 0; i < 40; i++) { var wy = hz + 2 + Math.floor(hash(i * 5) * (qy - hz + 8)), wx = ((hash(i * 11) * WL * 1.1 - cam * (.6 + wy / H * .4) + T * .01 * (1 + i % 3)) % (W + 20) + W + 20) % (W + 20) - 10; R(wx, wy, 5 + i % 4, 1, "rgba(255,255,255,.4)"); }
       /* brume sombre cote puits */
@@ -301,10 +360,31 @@
     }
     function line(x0, y0, x1, y1) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sxx = x0 < x1 ? 1 : -1, syy = y0 < y1 ? 1 : -1, e = dx + dy; g.fillStyle = "#3a2a1a"; for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; var e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sxx; } if (e2 <= dx) { e += dx; y0 += syy; } } }
     function drawFront() {
-      /* eau devant le quai : cache le bas du sous-marin et des barques */
-      var y0 = qy + 15;
-      for (var y = y0; y < H; y++) { var t = (y - y0) / (H - y0); R(0, y, W, 1, "rgba(" + Math.round(40 - 20 * t) + "," + Math.round(110 - 50 * t) + "," + Math.round(170 - 40 * t) + ",.96)"); }
+      /* eau devant le quai : cache le bas du sous-marin et des barques.
+         par tempete, la mer monte et passe par-dessus le quai. */
+      var y0 = tempete() ? qy - 5 : qy + 15, or = tempete();
+      for (var y = y0; y < H; y++) { var t = (y - y0) / (H - y0); R(0, y, W, 1, or ? "rgba(" + Math.round(26 - 12 * t) + "," + Math.round(58 - 26 * t) + "," + Math.round(82 - 30 * t) + ",.97)" : "rgba(" + Math.round(40 - 20 * t) + "," + Math.round(110 - 50 * t) + "," + Math.round(170 - 40 * t) + ",.96)"); }
       for (var i = 0; i < 26; i++) { var wy = y0 + 2 + Math.floor(hash(i * 5 + 3) * (H - y0 - 3)), wx = ((hash(i * 7 + 1) * WL * 1.3 - cam * 1.1 + T * .02 * (1 + i % 3)) % (W + 30) + W + 30) % (W + 30) - 10; R(wx, wy, 7 + i % 5, 1, "rgba(255,255,255,.35)"); }
+      if (tempete()) {
+        /* ecume sur le bord de l'eau qui monte */
+        g.globalAlpha = .62;
+        for (var fx = -4; fx < W; fx += 4) R(fx + Math.round((T * .03) % 4), y0 - 1, 3, 1, "#e6f4ff");
+        g.globalAlpha = 1;
+      }
+    }
+    function drawStorm() {
+      if (!tempete()) return;
+      /* pluie serree, poussee par le vent */
+      for (var i = 0; i < 110; i++) {
+        var rx = ((hash(i * 13) * W + T * .12 * (2 + i % 3)) % (W + 40)) - 20;
+        var ry = ((hash(i * 7) * H + T * .6 + i * 17) % (H + 30)) - 15;
+        R(rx, ry, 1, 3 + i % 3, i % 5 ? "rgba(206,228,246,.5)" : "rgba(240,248,255,.72)");
+      }
+      /* un eclair de temps en temps */
+      var ph = (T / 1000) % 13;
+      if (ph < .14 || (ph > .5 && ph < .58)) { g.globalAlpha = .42; R(0, 0, W, H, "#dce8ff"); g.globalAlpha = 1; }
+      /* embruns au ras du quai */
+      g.globalAlpha = .5; R(0, qy - 7, W, 2, "rgba(226,240,252,.5)"); g.globalAlpha = 1;
     }
     function drawLife() {
       gulls.forEach(function (b) { var x = ((b.x - cam * .8 + T * b.s * .06) % (WL + 40) + WL + 40) % (WL + 40) - 20, y = b.y + Math.round(Math.sin(T / 400 + b.p) * 2); if (x < -6 || x > W + 6) return; var f = Math.floor(T / 220 + b.p) % 2; R(x - 3, y + f, 3, 1, "#fff"); R(x, y, 1, 1, "#fff"); R(x + 1, y + f, 3, 1, "#fff"); });
@@ -315,10 +395,40 @@
       drawSky(); drawSea(); drawQuay(); drawSub(); drawOffice(); drawGaz(); if (cadHere) drawCadef(); drawBalloon(); drawMongolefiere(); drawFront();
       /* rive : redessiner le ballon par dessus la partie masquee */
       drawBalloonOver();
+      drawStorm();
       drawLife();
+      if (nbrume()) drawFogOverlay();
+      if (nnuit()) drawNightOverlay();
       if (ptr) { var ax = sx(WL * ptr.f), ay = qy - ptr.y - 6 - Math.round(Math.abs(Math.sin(T / 250)) * 5); R(ax - 1, ay - 7, 3, 7, INK); R(ax - 4, ay - 3, 9, 3, INK); R(ax - 2, ay, 5, 2, INK); R(ax - 1, ay + 1, 3, 1, INK); R(ax, ay - 6, 1, 6, "#ffd84a"); R(ax - 3, ay - 3, 7, 1, "#ffd84a"); R(ax - 1, ay - 2, 3, 2, "#ffd84a"); R(ax, ay, 1, 1, "#ffd84a"); }
       /* bords sombres */
       g.globalAlpha = .12; R(0, 0, 2, H, "#000"); R(W - 2, 0, 2, H, "#000"); g.globalAlpha = 1;
+    }
+    /* la nuit tombe sur la scene dessinee, puis les etoiles s'allument */
+    function drawNightOverlay() {
+      var grd = g.createLinearGradient(0, 0, 0, H);
+      grd.addColorStop(0, "#131f46"); grd.addColorStop(.55, "#18254f"); grd.addColorStop(1, "#1f2c58");
+      g.globalCompositeOperation = "multiply"; g.globalAlpha = nbrume() ? .52 : .72; g.fillStyle = grd; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+      if (nbrume()) return;   /* ciel couvert : pas d'etoiles */
+      for (var i = 0; i < 130; i++) {
+        var ex = Math.round(hash(i * 7) * W), ey = Math.round(hash(i * 13 + 3) * hz * .9);
+        var a = .3 + .6 * Math.abs(Math.sin(T / (1500 + i * 41) + i));
+        if (hash(i * 17) < .16) R(ex, ey, 2, 2, "rgba(255,255,255," + a.toFixed(2) + ")");
+        else R(ex, ey, 1, 1, "rgba(255,255,255," + a.toFixed(2) + ")");
+      }
+    }
+    /* la brume : des bancs qui passent et un voile plus dense vers l'horizon */
+    function drawFogOverlay() {
+      for (var i = 0; i < 5; i++) {
+        var bw = W * (.5 + hash(i * 3) * .6);
+        var bx = ((hash(i * 5) * W * 1.6 - T * (.008 + hash(i * 7) * .016) + cam * .15) % (W * 2)) - W * .4;
+        var by = hz * (.1 + hash(i * 11) * .95);
+        g.globalAlpha = .1 + hash(i * 13) * .11; ell(bx + bw / 2, by, bw / 2, hz * .1 + 10, "#e9edf3");
+      }
+      g.globalAlpha = 1;
+      var gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, "rgba(226,231,238,.32)"); gr.addColorStop(.45, "rgba(219,224,232,.2)"); gr.addColorStop(1, "rgba(208,214,224,.13)");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
     }
     function drawBalloonOver() { /* le ballon et sa nacelle sont dessines avant l'eau avant; on les redessine apres pour qu'ils restent devant */
       var save = g; drawBalloonOnly(); drawMongolefiere(); g = save;
@@ -371,11 +481,17 @@
       m.querySelector("#go").onclick = function () { SX.horn(); closeModal(); go(); };
       m.querySelector("#go").focus();
     }
+    function refusTempete() {
+      var m = showModal('<div class="box"><h3>La tempete</h3><p>Le quai est sous l\'eau, les cordes claquent et la pluie arrive de travers. Rien n\'est possible par ce temps : ni le sous-marin, ni les ballons, ni les visites.</p><p>Le port rouvrira quand la mer se sera calmee. En attendant, il reste le stand de la gazette, qui ne craint pas l\'humidite.</p><div class="row"><button id="tw" class="y" type="button">Attendre</button></div></div>');
+      m.querySelector("#tw").onclick = function () { SX.tap(); closeModal(); };
+      m.querySelector("#tw").focus();
+    }
     function act(k) {
       SX.tap(); if (ptr) { ptr = null; $("gb").hidden = true; }
+      if (tempete()) { refusTempete(); return; }
       if (k === "sub") confirmTrip("Le sous-marin", "Un petit sous-marin jaune, tres serieux, qui sent un peu la sardine. Destination : le puits de meduses. Plongee abyssale, lumiere en baisse.", function () { fade(function () { close(true); if (hooks.ocean) hooks.ocean(); }); });
-      else if (k === "bal") confirmTrip("La montgolfiere", "Le grand ballon bleu et jaune, retenu par deux cordes. Destination : l'ile des Yoleyole, ses danseuses, son temple blanc et Mamie Momo.", function () { fade(function () { close(true); if (hooks.ile) hooks.ile(); else if (window.__openIle) window.__openIle(function () { window.__openPort(); }); }); });
-      else if (k === "mgl") confirmTrip("La mongolefiere orange", "Une mongolefiere orange, un peu plus loin sur le quai, a droite de celle de l'ile. Destination : les montagnes enneigees, leur sommet et le trou qui descend dans la ville des lutins.", function () { fade(function () { close(true); if (window.__openMontagnes) window.__openMontagnes(function () { window.__openPort(); }); }); });
+      else if (k === "bal") { if (volCheck()) confirmTrip("La montgolfiere", "Le grand ballon bleu et jaune, retenu par deux cordes. Destination : l'ile des Yoleyole, ses danseuses, son temple blanc et Mamie Momo.", function () { volPrendre(); fade(function () { close(true); if (hooks.ile) hooks.ile(); else if (window.__openIle) window.__openIle(function () { window.__openPort(); }); }); }); }
+      else if (k === "mgl") { if (volCheck()) confirmTrip("La mongolefiere orange", "Une mongolefiere orange, un peu plus loin sur le quai, a droite de celle de l'ile. Destination : les montagnes enneigees, leur sommet et le trou qui descend dans la ville des lutins.", function () { volPrendre(); fade(function () { close(true); if (window.__openMontagnes) window.__openMontagnes(function () { window.__openPort(); }); }); }); }
       else if (k === "off") openOffice();
       else if (k === "gaz") openGaz();
       else if (k === "cad") openCadef();
@@ -493,6 +609,11 @@
     function frame(ts) {
       if (!alive) return; raf = requestAnimationFrame(frame); T = ts;
       if (!dragging) { if (target != null) { var d = target - cam; cam += d * .12; if (Math.abs(d) < .3) target = null; } else if (Math.abs(vel) > .02) { cam += vel; vel *= .93; } clampCam(); }
+      if (tempete()) {
+        /* le vent pousse la vue de droite a gauche : la camera derive et tout le quai tangue */
+        cam += (Math.sin(T / 900) * .55 + Math.sin(T / 233) * .3) * .6; clampCam();
+        cv.style.transform = "scale(1.06) translateX(" + (Math.sin(T / 640) * 8).toFixed(1) + "px) rotate(" + (Math.sin(T / 1150) * .5).toFixed(2) + "deg)";
+      } else if (cv.style.transform) cv.style.transform = "";
       draw();
     }
     size(); cam = Math.max(0, Math.min(WL - W, WL * .5 - W / 2)); target = null;

@@ -77,7 +77,7 @@
   /* ---------------- vocabulaire du carnet et des annonces ---------------- */
   var NOMS = ["Marcel Pichenou", "Ginette Trottemenu", "Robert Caillou-sec", "Huguette Bonneteau", "Fernand Moulu", "Odette Passepartout", "Émile Brocante", "Raymonde Tissu", "Gaston Pataud", "Simone Clapet", "Norbert Flageolet", "Yvette Crampon", "Lucien Tirelire", "Paulette Escabeau", "Alphonse Gribouille", "Marguerite Passepoil", "Célestin Bricole", "Jeannine Topinambour", "Aristide Fonddecuve", "Berthe Manivelle", "Prosper Cabochon", "Angele Petitpoids"];
   var CAUSES = ["des suites d'une longue discussion avec un caillou", "d'une indigestion de cookies expérimentaux", "en tombant dans une dimension parallèle mal signalée", "d'un excès de zèle au bureau de change", "après avoir voulu prouver que la mare n'était pas si profonde", "d'une allergie soudaine aux guides touristiques", "en essayant de rendre service à Dave, ce qui était courageux", "d'un rhume contracté au puits de méduses", "pour avoir tenu à goûter le nectar des danseuses", "des suites d'un duel de forge qu'il avait pourtant gagné"];
-  var CEREMONIES = ["au petit cimetière derrière la gare", "dans la salle des fêtes d'Articland", "au temple blanc de l'île, à 10 h précises", "sur le quai du port, entre deux mouettes", "à la bibliothèque d'Armalde, qui prête aussi les chaises", "dans la taverne de Dove, ce qui ne surprend personne"];
+  var CEREMONIES = ["au petit cimetière derrière la gare", "dans la salle des fêtes d'Articleland", "au temple blanc de l'île, à 10 h précises", "sur le quai du port, entre deux mouettes", "à la bibliothèque d'Armalde, qui prête aussi les chaises", "dans la taverne de Dove, ce qui ne surprend personne"];
   var OBJETS = ["un sous-marin jaune légèrement ensablé", "un lot de quatre cents guides touristiques dédicacés par Gérard", "une mongolfière orange dont le propriétaire est très pressé", "un bocal non identifié, vendu sans étiquette", "une imprimante d'aracnus en parfait état de bourrage", "un caillou qui voyage, très bien élevé", "une collection de citrouilles de la gare", "trois mètres de fanions de l'office du tourisme", "un canard qui clignote, à ne pas regarder fixement", "une échelle de la mine, sans la mine"];
   var ETATS = ["en très bon état", "état correct, quelques dimensions manquantes", "comme neuf, boîte quantique d'origine", "avec une légère présence", "fonctionne une fois sur trois", "mode d'emploi en zglebeulp fourni"];
   var PRIX = ["douze zglebeulps", "un cookie et demi", "trois cailloux", "un guide de l'office, le rose", "gratuit, mais il faut venir le chercher la nuit", "un service rendu à Dave, dont on ne parle pas"];
@@ -111,10 +111,22 @@
     "Le ciel restera bleu au-dessus du port, sauf au-dessus du puits de méduses, où la question ne se pose pas.",
     "Vent faible sur la gare, avec des courants d'air dans le tableau des destinations. Prévoyez une écharpe pour les dimensions froides.",
     "Brouillard sur la mare dès la tombée du jour. Les canards appellent ça de l'intimité.",
-    "Beau temps sur Articland, ce qui n'arrange personne : les visiteurs restent plus longtemps.",
+    "Beau temps sur Articleland, ce qui n'arrange personne : les visiteurs restent plus longtemps.",
     "Neige possible au sommet des montagnes, comme tous les jours depuis qu'elles existent.",
     "Chaleur sèche dans la mine, fraîcheur correcte dans la grotte. Le contraste est apprécié du dragon."
   ];
+  /* la ligne meteo suit le temps reel du site (shared/meteo.js) */
+  function meteoLine(R) {
+    var m = window.YYMeteo;
+    if (!m) return pick(METEO, R);
+    try {
+      var s = m.state();
+      if (s.tempete) return "Tempête sur le port : la mer passe par-dessus le quai et le vent distribue les tuiles. Rien ne part, rien n'arrive, et les mouettes ont annulé leur tournée.";
+      if (s.brouillard) return "Brouillard sur tous les lieux en extérieur ce matin, le genre qui efface les horizons et rend les pilotes bavards en excuses. Les montgolfières restent au sol faute de lampe de brume. À l'intérieur, personne n'a rien remarqué.";
+      if (s.nuit) return "Nuit claire sur les lieux en extérieur, ciel noir et étoilé, sans soleil pour se plaindre de l'heure. Les horaires de nuit sont appliqués avec une ponctualité de théâtre.";
+      return pick(METEO, R);
+    } catch (e) { return pick(METEO, R); }
+  }
   var RESULTATS = [
     "Le duel de forge a été remporté par le forgeron, comme prévu par le règlement et par lui-même. Le visiteur repart avec une épée et une leçon.",
     "La course de l'hippodrome a été annulée faute de concurrents capables de rester sur la piste. Les chevaux présents ont été priés de ne pas témoigner.",
@@ -157,7 +169,7 @@
     return "Le dragon de la grotte est réveillé. Il accepte volontiers les devinettes, plus rarement les duels, et jamais les visites de courtoisie.";
   }
   function blocVillage(st) {
-    return "À Articland, Joser le caillou voyageur a une chance sur trois de s'arrêter devant un bâtiment, et KaplouTch une sur deux de parler russe à un passant distrait. Sur l'île des Yoleyole, le temple blanc ouvre à 10 h, 17 h et 22 h ; Mamie Momo reçoit entre les trois, selon son stock de nectar.";
+    return "À Articleland, Joser le caillou voyageur a une chance sur trois de s'arrêter devant un bâtiment, et KaplouTch une sur deux de parler russe à un passant distrait. Sur l'île des Yoleyole, le temple blanc ouvre à 10 h, 17 h et 22 h ; Mamie Momo reçoit entre les trois, selon son stock de nectar.";
   }
   function blocPort(st) {
     return "Cadef, le canard coincé entre plusieurs dimensions, devrait être visible sur le quai deux fois sur trois ; la troisième fois, il est ailleurs, ce qui ne change pas grand-chose à sa situation. Gérard tient l'office du tourisme et distribue neuf guides, avec une garantie d'exactitude strictement nulle.";
@@ -191,12 +203,12 @@
       une: u, gare: blocGare(st), boutiques: blocBoutiques(st), dragon: blocDragon(st),
       village: blocVillage(st), port: blocPort(st),
       carnet: carnet(st, R), annonces: annonces(R),
-      faits: [pick(FAITS, R), pick(RESULTATS, R), pick(METEO, R)],
+      faits: [pick(FAITS, R), pick(RESULTATS, R), meteoLine(R)],
       temoignage: pick(TEMOIGNAGES, R),
       hasards: [
         ["Cadef au port", "deux fois sur trois"],
-        ["Joser dans Articland", "une fois sur trois"],
-        ["KaplouTch dans Articland", "une fois sur deux"],
+        ["Joser dans Articleland", "une fois sur trois"],
+        ["KaplouTch dans Articleland", "une fois sur deux"],
         ["Lénine croisé par un zglebeulp", "une fois sur quatre"],
         ["Le dragon propose un duel", "une fois sur trois"],
         ["Le dragon préfère une devinette", "une fois sur deux"]

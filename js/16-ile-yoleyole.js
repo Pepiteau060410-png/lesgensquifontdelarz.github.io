@@ -208,7 +208,7 @@ window.__openIle = function (onClose) {
     '.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; margin-bottom: 8px; background: #fff; border: 2px solid #111; }' +
     '.row .h { font-size: clamp(16px, 5vw, 22px); font-weight: 700; }' +
     '.row .d { font-size: 12px; color: #555; } .row .s { font-size: 12px; font-weight: 700; padding: 2px 7px; border: 2px solid #111; white-space: nowrap; }' +
-    '.s.cours { background: #ffd84a; } .s.venir { background: #cfe8ff; } .s.finie { background: #ddd; color: #666; }' +
+    '.s.cours { background: #ffd84a; } .s.venir { background: #cfe8ff; } .s.finie { background: #ddd; color: #666; } .s.annulee { background: #e9b7ae; }' +
     '.pbox p { font-size: clamp(11px, 3.1vw, 13px); line-height: 1.45; margin: 10px 0; }' +
     '@media (max-height: 480px) { .banner { top: calc(env(safe-area-inset-top, 0px) + 10px); left: auto; right: 10px; transform: none; width: min(56vw, 440px); font-size: 11px; padding: 5px 8px; } .testchip { top: auto; bottom: 10px; } .f-cap { top: calc(env(safe-area-inset-top, 0px) + 46px); } }' +
     '</style>' +
@@ -295,6 +295,7 @@ window.__openIle = function (onClose) {
     var walkers = [], ducks = [], crabs = [], palms = [], decor = [], waves = [], clouds = [], gulls = [], bfl = [], fishes = [], boat = null;
     var rips = [], drp = [], pet = [], coco = [], bub = [], fishT = 4000, crowdPos = [], imgCv = {}, tagEls = [];
     var overlay = null, hint = null, btnT = null, btnM = null, tagsBox = null;
+    var starPts = [];   /* etoiles de la nuit, tirees une fois pour toutes */
 
     function R(x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); }
     function Ci(x, y, r, col) { for (var j = -r; j <= r; j++) { var w = Math.round(Math.sqrt(r * r - j * j + r * .4)); R(x - w, y + j, w * 2 + 1, 1, col); } }
@@ -492,6 +493,8 @@ window.__openIle = function (onClose) {
       ducks = []; for (i = 0; i < 3; i++) { var aa = rnd(0, 6.28), mm = Math.sqrt(Math.random()) * .6, d = mk("duck", pond.x + Math.cos(aa) * pond.rx * mm, pond.y + Math.sin(aa) * pond.ry * mm, i); d.v = i === 2 ? 2 : 1; ducks.push(d); }
       for (i = 0; i < 2; i++) { var L = ducks[0], dk = mk("duckling", L.x - 8 - i * 5, L.y, 5 + i); dk.L = L; ducks.push(dk); }
       frog.x = pads[1] ? pads[1].x : pond.x; frog.y = pads[1] ? pads[1].y - 1 : pond.y;
+      starPts = []; var rs = rng(93);
+      for (i = 0; i < 90; i++) starPts.push({ x: Math.round(rs() * LW), y: Math.round(rs() * HZ * .92), s: rs() < .17 ? 2 : 1, p: rs() * 6.283 });
       clouds = []; for (i = 0; i < 5; i++) clouds.push({ x: r() * LW, y: 4 + r() * Math.max(8, HZ * .5), s: 1 + r() * .8, v: .04 + r() * .06 });
       gulls = []; for (i = 0; i < 3; i++) gulls.push({ x: r() * LW, y: 6 + r() * (HZ * .7), v: .25 + r() * .25, ph: r() * 6 });
       bfl = []; for (i = 0; i < 4; i++) bfl.push({ x: IX + (r() - .5) * IRX, y: IY + (r() - .3) * IRY * .6, a: r() * 6.28, col: ["#ff7aa8", "#fff", "#7ab8ff", "#ffd84a"][i] });
@@ -750,7 +753,32 @@ window.__openIle = function (onClose) {
       pet = pet.filter(function (p) { p.vy += p.g * dt; p.x += p.vx * dt + Math.sin(T / 120 + p.l) * .15; p.y += p.vy * dt; p.l -= dt; R(p.x, p.y, 2, 1, p.col); R(p.x, p.y - 1, 1, 1, "#fff"); return p.l > 0; });
       coco = coco.filter(function (q) { q.vy += .12 * dt; q.y += q.vy * dt; if (q.y >= q.gy) { q.y = q.gy; if (q.b < 2) { q.vy = -q.vy * .45; q.b++; SX.coco(); } else q.vy = 0; } q.l -= dt; if (q.l < 40 && Math.floor(T / 80) % 2) return true; R(q.x - 2, q.y - 3, 4, 4, INKC); R(q.x - 1, q.y - 3, 2, 3, "#8a5a31"); R(q.x - 1, q.y - 3, 1, 1, "#c98d5a"); return q.l > 0; });
       bfl.forEach(function (b) { b.a += rnd(-.3, .3) * dt; b.x += Math.cos(b.a) * .35 * dt; b.y += Math.sin(b.a) * .25 * dt; if (dn(b.x, b.y) > .95 || b.y < HZ + 10) b.a += 3.14; var f = Math.floor(T / 120) % 2; R(b.x, b.y, 1, 2, INKC); R(b.x - 1, b.y - f, 1, 2, b.col); R(b.x + 1, b.y - f, 1, 2, b.col); });
+      meteoPaint();
       rafId = requestAnimationFrame(loop);
+    }
+
+    /* ----- la meteo dessinee dans la scene -----
+       Le ciel de l'ile est peint dans le canvas : la nuit et la brume le
+       repeignent directement, sans voile par-dessus, et le soleil disparait. */
+    function meteoPaint() {
+      var m = window.YYMeteo, st = null, i, g2;
+      try { st = m && m.state ? m.state() : null; } catch (e) { st = null; }
+      if (!st || !st.nuit) return;
+      var fog = !!st.brouillard;
+      cx.globalCompositeOperation = "multiply";
+      cx.fillStyle = fog ? "#39404a" : "#1a2440";
+      cx.fillRect(0, 0, LW, LH);
+      cx.globalCompositeOperation = "source-over";
+      g2 = cx.createLinearGradient(0, 0, 0, HZ);
+      if (fog) { g2.addColorStop(0, "#1a1f26"); g2.addColorStop(.7, "#22272e"); g2.addColorStop(1, "#2a3038"); }
+      else { g2.addColorStop(0, "#04060e"); g2.addColorStop(.7, "#070c18"); g2.addColorStop(1, "#0a1120"); }
+      cx.fillStyle = g2; cx.fillRect(0, 0, LW, HZ + 1);
+      if (fog) return;
+      for (i = 0; i < starPts.length; i++) {
+        var p = starPts[i], a = .3 + .6 * Math.abs(Math.sin(T / (1400 + i * 37) + p.p));
+        cx.globalAlpha = a; cx.fillStyle = "#fff"; cx.fillRect(p.x, p.y, p.s, p.s);
+      }
+      cx.globalAlpha = 1;
     }
 
     /* ----- interactions ----- */
@@ -797,7 +825,8 @@ window.__openIle = function (onClose) {
     $("testchip").style.display = A.forcedState() ? "block" : "none";
     $("testchip").textContent = "mode test : " + ({ before: "avant", during: "pendant", after: "apres" })[A.forcedState()];
     banner.classList.toggle("live", p.state === "during");
-    if (p.state === "during") t = "🏛️ <b>ASSEMBLEE MONDIALE EN COURS</b> — fin dans " + A.fmtRem(p.rem) + "<br>Tous les personnages sont dans le temple.";
+    if (p.state === "storm") t = "🌧️ <b>ASSEMBLEE MONDIALE ANNULEE</b><br>La tempete ferme le port : les Yole Yole sont restes a la taverne d'Articleland.";
+    else if (p.state === "during") t = "🏛️ <b>ASSEMBLEE MONDIALE EN COURS</b> — fin dans " + A.fmtRem(p.rem) + "<br>Tous les personnages sont dans le temple.";
     else if (p.state === "before") t = "⏳ L'assemblee de <b>" + A.hlabel(p.hour) + "</b> commence dans " + A.fmtRem(p.rem) + "<br>Les personnages attendent encore a la gare.";
     else if (p.state === "after") t = "🚪 L'assemblee de " + A.hlabel(p.hour) + " est terminee<br>Tout le monde est reparti vers la gare.";
     else t = "Prochaine assemblee mondiale : <b>" + A.hlabel(p.hour) + "</b> (dans " + A.fmtRem(p.rem) + ")";
@@ -811,10 +840,10 @@ window.__openIle = function (onClose) {
     var p = A ? A.phase() : null, rows = "";
     (A ? A.HOURS : [10, 17, 22]).forEach(function (h) {
       var s = A ? A.statusOf(h) : "venir";
-      rows += '<div class="row"><div><div class="h">' + (A ? A.hlabel(h) : h + "h00") + '</div><div class="d">duree : 15 minutes</div></div><div class="s ' + s + '">' + ({ cours: "EN COURS", venir: "a venir", finie: "terminee" })[s] + '</div></div>';
+      rows += '<div class="row"><div><div class="h">' + (A ? A.hlabel(h) : h + "h00") + '</div><div class="d">duree : 15 minutes</div></div><div class="s ' + s + '">' + ({ cours: "EN COURS", venir: "a venir", finie: "terminee", annulee: "ANNULEE" })[s] + '</div></div>';
     });
     $("popRows").innerHTML = rows;
-    $("popSub").textContent = p ? (p.state === "during" ? "Assemblee en cours, fin dans " + A.fmtRem(p.rem) : (p.state === "before" ? "Debut dans " + A.fmtRem(p.rem) : (p.state === "after" ? "Assemblee terminee" : "Prochaine assemblee dans " + A.fmtRem(p.rem)))) : "";
+    $("popSub").textContent = p ? (p.state === "storm" ? "Assemblee annulee par la tempete" : (p.state === "during" ? "Assemblee en cours, fin dans " + A.fmtRem(p.rem) : (p.state === "before" ? "Debut dans " + A.fmtRem(p.rem) : (p.state === "after" ? "Assemblee terminee" : "Prochaine assemblee dans " + A.fmtRem(p.rem))))) : "";
     $("popTxt").innerHTML = "Les Yole Yole et les canards se reunissent ici pour diriger le monde. Pendant l'assemblee, <b>KaplouTch, Dracula, les canards, Dave, Dove et le vieux sage</b> sont tous dans le temple. 10 minutes avant et apres, on les trouve tous a la gare.";
   }
   function openPop() { fillPop(); pop.classList.add("show"); }

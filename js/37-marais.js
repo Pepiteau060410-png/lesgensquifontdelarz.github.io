@@ -33,7 +33,6 @@
     o += B(54, 8, 7, 14, "#555058") + B(36, 38, 12, 18, "#2a1c12") + B(18, 36, 11, 10, "#ffd24a") + R(23, 36, 1, 10, O) + B(56, 36, 11, 10, "#b8ff6a") + B(8, 56, 68, 3, "#5a4030");
     return S(84, 78, o);
   }
-  function sorciere() { return S(30, 40, B(10, 22, 10, 14, "#3a2a52") + B(7, 32, 16, 6, "#3a2a52") + B(11, 13, 8, 8, "#9ec46a") + R(12, 15, 2, 2, O) + R(17, 15, 2, 2, O) + R(19, 17, 3, 2, "#7aa04c") + R(12, 19, 5, 1, O) + B(9, 16, 2, 10, "#d8d8d0") + B(5, 11, 20, 2, "#231a36") + B(10, 7, 11, 4, "#231a36") + B(13, 3, 6, 4, "#231a36") + B(17, 1, 5, 2, "#231a36") + R(10, 9, 11, 2, "#b8462f") + B(23, 10, 2, 28, "#8a5a31") + B(21, 36, 6, 3, "#c9a060") + B(20, 24, 4, 3, "#9ec46a")); }
   function chaudron() { return S(26, 26, E(13, 16, 11, 8, O) + E(13, 16, 10, 7, "#3a3a42") + B(3, 8, 20, 3, "#55555e") + E(13, 8, 8, 1, "#8aff4a") + '<g class="bu">' + R(9, 3, 3, 3, "#b8ff6a") + R(16, 1, 2, 2, "#b8ff6a") + '</g>' + R(6, 23, 3, 3, O) + R(17, 23, 3, 3, O)); }
 
   function tuile(coul, base, amp) {   /* silhouettes lointaines, repetables */
@@ -54,7 +53,7 @@
     '.sc{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}.w{position:relative;height:100%;overflow:hidden}.it{position:absolute}.it svg{display:block;width:100%;height:auto}.ck{cursor:pointer}.far{filter:brightness(.75) saturate(.6);opacity:.65}' +
     '.fog{position:absolute;inset:40% 0 30% 0;pointer-events:none;background:linear-gradient(transparent,rgba(220,232,210,.4),transparent);z-index:90}' +
     '.fly{position:absolute;width:5px;height:5px;background:#f4ff8a;box-shadow:0 0 9px 4px rgba(220,255,100,.6);z-index:250;pointer-events:none;animation:f 5s ease-in-out infinite alternate}@keyframes f{50%{opacity:.2}to{transform:translate(30px,-24px)}}' +
-    '.jump{animation:j .6s}@keyframes j{50%{transform:translateY(-60%)}}.bu{animation:b 1.1s steps(3) infinite}@keyframes b{to{transform:translateY(-3px)}}' +
+    '.sorc{display:block;width:100%;height:auto;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.35))}.jump{animation:j .6s}@keyframes j{50%{transform:translateY(-60%)}}.bu{animation:b 1.1s steps(3) infinite}@keyframes b{to{transform:translateY(-3px)}}' +
     '.sun{position:absolute;right:14%;top:13%;width:9vh;height:9vh;background:#fff2b8;border-radius:50%;box-shadow:0 0 0 2vh rgba(255,242,184,.35)}' +
     '.par{position:absolute;left:0;width:calc(100% + 1600px);bottom:36%;background-repeat:repeat-x;background-size:auto 100%;image-rendering:pixelated;pointer-events:none}.p1{height:34%}.p2{height:24%}.sol{position:absolute;left:0;bottom:0;width:100%;height:40%;z-index:5}' +
     /* cartouche, bouton, bulle et panneaux : memes styles que dans la foret */
@@ -127,7 +126,7 @@
     for (i = 0; i < N / 18; i++) put(roseaux(), g() * N, 2 + g() * 48, 14 + g() * 8, 90);
     put(cabane(), hx, 34, 88, 80, function () { say("Une cabane sur pilotis. Ça sent la soupe et la vase."); });
     var k = 0, parle = function () { say(DIT[k++ % DIT.length], "La sorcière"); };
-    put(sorciere(), hx - 22, 22, 28, 140, parle); put(chaudron(), hx - 46, 20, 24, 141, parle);
+    put('<img class="sorc" src="img/sorciere-marais.png" alt="La sorciere du marais">', hx - 38, 20, 36, 140, parle); put(chaudron(), hx - 58, 20, 24, 141, parle);
     for (i = 0; i < 28; i++) { var f = D.createElement("div"); f.className = "fly"; f.style.cssText = "left:" + g() * W + "px;top:" + (30 + g() * 55) + "%;animation-delay:-" + g() * 5 + "s"; w.appendChild(f); }
     sc.addEventListener("wheel", function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     var drag = null;

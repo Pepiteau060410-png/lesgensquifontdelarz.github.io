@@ -13,23 +13,28 @@
   var NAMES = { kaplou: "KaplouTch", dracula: "Dracula", ducks: "canards", dave: "Dave", dove: "Dove", sage: "Armalde" };
   var forced = null, lastKey = "", listeners = [];
 
+  /* la tempete, au port, annule l'assemblee du jour */
+  function storm() { try { return !!(window.YYMeteo && window.YYMeteo.tempete()); } catch (e) { return false; } }
   function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
   function nextHour(m) {
     for (var i = 0; i < HOURS.length; i++) if (HOURS[i] * 60 > m) return HOURS[i];
     return HOURS[0];
   }
   function compute() {
-    var m = nowMin(), i, s;
+    var m = nowMin(), i, s, r;
     if (forced) {
       var el = (Date.now() - forced.at) / 60000, tot = forced.state === "during" ? DUR : (forced.state === "before" ? LEAD : TAIL);
-      return { state: forced.state, hour: forced.hour, rem: Math.max(0, tot - el), forced: true };
+      r = { state: forced.state, hour: forced.hour, rem: Math.max(0, tot - el), forced: true };
+      return storm() && r.state !== "none" ? { state: "storm", hour: r.hour, rem: r.rem, forced: true } : r;
     }
     for (i = 0; i < HOURS.length; i++) {
       s = HOURS[i] * 60;
-      if (m >= s - LEAD && m < s) return { state: "before", hour: HOURS[i], rem: s - m };
-      if (m >= s && m < s + DUR) return { state: "during", hour: HOURS[i], rem: s + DUR - m };
-      if (m >= s + DUR && m < s + DUR + TAIL) return { state: "after", hour: HOURS[i], rem: s + DUR + TAIL - m };
+      if (m >= s - LEAD && m < s) r = { state: "before", hour: HOURS[i], rem: s - m };
+      else if (m >= s && m < s + DUR) r = { state: "during", hour: HOURS[i], rem: s + DUR - m };
+      else if (m >= s + DUR && m < s + DUR + TAIL) r = { state: "after", hour: HOURS[i], rem: s + DUR + TAIL - m };
+      if (r) break;
     }
+    if (r) { if (storm()) r = { state: "storm", hour: r.hour, rem: r.rem }; return r; }
     var nh = nextHour(m), diff = nh * 60 - m; if (diff <= 0) diff += 1440;
     return { state: "none", hour: nh, rem: diff };
   }
@@ -49,6 +54,7 @@
   /* statut d'une assemblee donnee, pour la popup du temple */
   function statusOf(h) {
     var p = compute();
+    if (p.hour === h && p.state === "storm") return "annulee";
     if (p.hour === h && p.state === "during") return "cours";
     if (p.hour === h && p.state === "after") return "finie";
     if (p.hour === h && p.state === "before") return "venir";
@@ -60,6 +66,7 @@
   function signText(key, p) {
     p = p || compute();
     var n = NAMES[key] || key, plural = key === "ducks";
+    if (p.state === "storm") return "Assemblee mondiale des YoleYole annulee par la tempete : " + (plural ? "les canards sont" : n + " est") + " a la taverne d'Articleland";
     if (p.state === "during") return "Assemblee mondiale des YoleYole en cours, " + n + (plural ? " absents" : " absent");
     if (p.state === "before") return (plural ? "Les canards attendent" : n + " attend") + " a la gare : assemblee mondiale des YoleYole a " + hlabel(p.hour);
     if (p.state === "after") return "Assemblee mondiale des YoleYole terminee, " + (plural ? "les canards sont" : n + " est") + " a la gare";
@@ -87,7 +94,7 @@
   var API = {
     HOURS: HOURS, DUR: DUR, LEAD: LEAD, TAIL: TAIL, NAMES: NAMES,
     imgs: {}, yoleSVG: "", duckSVG: "",
-    phase: compute, hlabel: hlabel, fmtRem: fmtRem, statusOf: statusOf, signText: signText, makeSign: makeSign,
+    phase: compute, hlabel: hlabel, tempete: storm, fmtRem: fmtRem, statusOf: statusOf, signText: signText, makeSign: makeSign,
     force: function (state) {
       forced = state && state !== "auto" ? { state: state, at: Date.now(), hour: nextHour(nowMin()) } : null;
       lastKey = ""; tick();

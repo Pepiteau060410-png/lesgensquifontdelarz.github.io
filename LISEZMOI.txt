@@ -201,3 +201,167 @@ js/38-gazette-yoleyole.js
   toast), utilise par la notification. Charger 38-gazette-yoleyole.js
   APRES shared/quetes.js, et changer le ?v= des deux fichiers ainsi que
   celui de js/21-port-gertrude.js a chaque modification.
+
+--- LA METEO DU SITE (BROUILLARD, TEMPETE, NUIT) ---
+
+  NOUVEAU FICHIER : shared/meteo.js, a charger APRES
+  shared/inventaire.js et AVANT les scenes si possible. Il expose
+  window.YYMeteo. Le temps n'est pas un filtre pose par-dessus la page :
+  chaque lieu en exterieur dessine le sien, dans son propre decor.
+
+  COMMENT CA MARCHE
+  Le module ne pose aucun voile sur l'image. Il ecrit deux attributs sur
+  la scene concernee : data-yym-nuit et data-yym-brume, et il glisse une
+  feuille de style dans son shadow root (balise style[data-yym-meteo])
+  qui change le ciel, eteint le soleil et assombrit les dessins du lieu.
+  Les boites de dialogue, les choix et les panneaux ne sont pas touches :
+  ils gardent leurs couleurs, de jour comme de nuit. Comme l'effet ne
+  depend que du jour et de l'heure, il est deja en place quand on entre
+  dans le lieu : aucun delai, aucun clignotement.
+
+  Le port fait exception : son ciel est dessine au canvas. La fonction
+  drawSky() choisit donc son propre ciel (nuit, brouillard, tempete), et
+  le sable, la mer et le quai suivent la meme situation.
+
+  SEULEMENT EN EXTERIEUR
+  Le temps ne s'applique qu'aux lieux en exterieur : le port de Gertrude,
+  la foret, Fungan, Articleland, le marais, le grand marche
+  interdimensionnel, la montagne et l'ile des YoleYole (y compris le vol
+  en montgolfiere qui y mene). A l'accueil, a la gare, dans les
+  maisons, la taverne, la bibliotheque et tous les autres lieux couverts,
+  le ciel reste celui du site : rien ne change, ni brouillard, ni pluie,
+  ni nuit. Une scene ajoutee plus tard s'ajoute a la liste OUT (pour les
+  tests de lieu) et a DECORS (pour la feuille de style) de
+  shared/meteo.js si c'est un lieu en exterieur.
+
+  UN SEUL TEMPS PAR JOUR
+  L'etat est tire a partir de la date, donc le meme jour donne toujours
+  le meme temps, et tout le monde voit la meme chose sans fichier a
+  mettre a jour. Les probabilites sont celles demandees :
+  - brouillard, dans les lieux en exterieur : 1 chance sur 5 les mois
+    ordinaires, jamais en ete (juin, juillet, aout), 1 chance sur 2,5 en
+    decembre et janvier ;
+  - tempete, au port seulement : 1 chance sur 20 ;
+  - nuit : de 19 h a 8 h, comme le reste du site.
+
+  LE BROUILLARD
+  Un vrai temps couvert : le ciel du lieu devient gris et nuageux, le
+  soleil disparait, les etoiles aussi, et les couleurs se ternissent en
+  gardant leurs rapports (desaturation + baisse de lumiere). Par-dessus
+  passent quatre bancs de nuages flous, de tailles et de vitesses
+  differentes : ils cachent par moments une partie de l'image, comme de
+  la vraie brume qui defile. Impossible de decoller en montgolfiere : les
+  pilotes du port, de la foret et de l'ile refusent. La solution est une
+  LAMPE DE BRUME, en vente au GRAND MARCHE INTERDIMENSIONNEL, dans une
+  nouvelle boutique : "Le Bazar des Brumes" (1 Gertrudecoin). La lampe
+  part au moment de monter dans le ballon : elle est donnee au pilote,
+  qui l'accroche a la nacelle, et elle est retiree de l'inventaire. Il en
+  faut donc une par vol. L'icone de la lampe (une lanterne jaune) est
+  dessinee dans shared/inventaire.js, avec son entree dans la liste des
+  objets.
+
+  LA TEMPETE (AU PORT)
+  La mer monte et passe par-dessus le quai, les vagues sont plus hautes
+  et plus blanches, la pluie tombe de travers, il y a des eclairs, et la
+  vue tangue : la camera derive et l'image ondule legerement. Le ciel
+  devient gris sombre, sans soleil. TOUT est impossible au port pendant
+  la tempete : sous-marin, ballons et office repondent par une fenetre
+  qui explique qu'il faut attendre. Le stand de la gazette, lui, ne
+  craint pas l'humidite. La tempete ne concerne que le port : meme
+  forcee dans le menu debug, elle ne se voit que la-bas.
+
+  LA NUIT
+  De 19 h a 8 h, dans les lieux en exterieur, le ciel du lieu devient
+  noir et se couvre d'etoiles (elles s'effacent avant les toits, comme un
+  vrai ciel). Le soleil n'est plus dessine du tout : celui du port, celui
+  de la foret et celui du marais disparaissent, et les arbres, l'herbe,
+  les maisons et les rochers sont assombris ensemble, en gardant leurs
+  couleurs. Les lumieres claires (lampadaires, hublots, lucioles)
+  ressortent d'elles-memes. Les fenetres et les boites de dialogue
+  gardent leurs couleurs normales.
+
+  L'ile des YoleYole suit la meme regle, mais son ciel est dessine dans
+  le canvas de la scene : la nuit y est peinte image par image, avec ses
+  etoiles, et le soleil n'est plus dessine. Les animations de vol vers
+  Fungan et Articleland ont aussi leur ciel de nuit pendant le trajet,
+  avec les memes etoiles que le reste des lieux en exterieur.
+
+  NUIT ET BROUILLARD ENSEMBLE
+  Quand les deux tombent le meme jour, la scene ne choisit pas : elle
+  combine. Le ciel devient gris sombre au lieu de noir, les etoiles
+  restent eteintes (un ciel couvert n'en montre pas), et la lumiere
+  baisse a peu pres a moitie entre le jour et la nuit noire, en gardant
+  la desaturation de la brume. Les bancs de nuages continuent de passer
+  devant le decor. C'est vrai partout, y compris dans le canvas du port
+  et sur le trajet en montgolfiere.
+
+  LE MENU DEBUG
+  Une section "Meteo et nuit (test)" a ete ajoutee au menu debug :
+  - meteo : automatique (le temps du jour), ciel clair, brouillard
+    (lieux exterieurs), tempete au port ;
+  - nuit : selon l'heure, forcer le jour, forcer la nuit.
+  Le choix est garde dans le navigateur sous les cles
+  "yyMeteoForce_v1" et "yyMeteoNuit_v1". Une ligne grise sous les
+  boutons rappelle le temps affiche, l'heure et le lieu ou l'on se trouve
+  (avec ce qu'on y voit vraiment : par exemple "interieur, on voit :
+  rien" dans une maison). Pour tout remettre a
+  zero dans la console :
+    localStorage.removeItem("yyMeteoForce_v1");
+    localStorage.removeItem("yyMeteoNuit_v1"); location.reload();
+
+  LA TEMPETE ANNULE L'ASSEMBLEE
+  Un jour de tempete, aucune assemblee mondiale n'a lieu : le port est
+  ferme, personne ne part pour l'ile. Aux horaires habituels (10 h,
+  17 h, 22 h), l'assemblee est declaree annulee sur la gare, sur l'ile et
+  dans la fenetre du temple, et le texte explique que les Yole Yole sont
+  restes a la taverne d'Articleland. L'etat porte le nom "storm" dans
+  js/03-assemblee-yoleyole.js, et window.__YYASM.tempete() dit si la
+  tempete est en cours. Le reste du temps, rien ne change.
+
+  LA TAVERNE DES LUTINS
+  Dans la ville des lutins, une des plus larges maisons du bas de la
+  ville est devenue une taverne. Elle garde exactement le style des
+  autres (meme function house(), memes torchis, meme auvent) et recoit en
+  plus une enseigne suspendue "TAVERNE" avec une choppe, accrochee du
+  cote ou il y a de la place pour ne jamais sortir du cadre, des vitres
+  chaudes et deux notes de musique qui s'echappent de la porte. Un clic
+  sur la maison ouvre l'interieur : murs de pierre, poutres, cheminee
+  avec le feu, etageres de bouteilles, comptoir, tonneaux, deux tables et
+  un tapis use. Quatre lutins y vivent : la taverniere, un musicien et
+  deux habitues, chacun avec ses repliques (un clic sur un lutin ouvre le
+  dialogue). Une petite boucle de musique folk est jouee en WebAudio des
+  l'ouverture, avec un bouton "Son : oui / non" pour la couper, et un
+  bouton "La ville" pour remonter. Echap ferme aussi. Les lutins sont
+  dessines dans le repere de l'image, donc ils restent poses sur le
+  plancher quelle que soit la taille de l'ecran.
+
+  LA SORCIERE DU MARAIS
+  La sorciere du marais n'est plus dessinee en SVG : c'est l'image
+  fournie par le joueur, rangee dans img/sorciere-marais.png (fond
+  transparent). Elle est posee pres de sa hutte, avec son chaudron a
+  cote, et suit la meteo comme le reste du decor (assombrie la nuit,
+  ternie par la brume). Le clic sur la sorciere et ses repliques n'ont
+  pas change.
+
+  LA GAZETTE SUIT LE TEMPS
+  La ligne meteo du journal reprend l'etat reel du site : tempete sur le
+  port, brouillard dans les lieux en exterieur (avec les montgolfieres au
+  sol), ou nuit claire. Le reste du journal ne change pas.
+
+  API UTILE (console)
+    window.YYMeteo.state()      etat complet du jour
+    window.YYMeteo.place()      lieu en exterieur ou l'on est (ou null)
+    window.YYMeteo.label()      texte court ("brouillard dans les lieux en exterieur")
+    window.YYMeteo.appliquer()  reapplique le temps tout de suite
+    window.YYMeteo.force("brouillard")   et .forceNuit("nuit")
+    window.YYMeteo.volPossible()         pourquoi un vol est refuse
+    window.YYMeteo.lampe()               lampes dans l'inventaire
+
+  ATTENTION : les fenetres du module (bazar, refus de vol, message)
+  restent dans un popover (top layer), parce que certaines scenes du site
+  montent jusqu'a z-index 2147483647 et passeraient par-dessus n'importe
+  quel z-index. Ce voile ne sert plus qu'a cela : il est vide le reste du
+  temps et ne touche jamais aux couleurs de la page. A chaque
+  modification, changer le ?v= de shared/meteo.js, shared/inventaire.js,
+  js/21-port-gertrude.js, js/15-noyau-principal-yy-host.js et
+  js/38-gazette-yoleyole.js.

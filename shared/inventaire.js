@@ -13,6 +13,7 @@
   /* ---------- objets ---------- */
   var RES = {
     bois: { n: "Bois", sell: 1 }, champignon: { n: "Champignon", sell: 2 }, pierre: { n: "Pierre", sell: 1 }, charbon: { n: "Charbon", sell: 2 }, sucre: { n: "Sucre (cristaux)", sell: 2 },
+    lampe: { n: "Lampe de brume", sell: 0 },
     fer: { n: "Minerai de fer", sell: 4 }, or: { n: "Minerai d'or", sell: 8 }, diamant: { n: "Diamant", sell: 20 }, yoleyolite: { n: "Yoleyolite", sell: 40 }
   };
   var CROPS = { carotte: ["Carotte", 3, "#ff8a1e", 2], ble: ["Blé", 3, "#e8c040", 3], tomate: ["Tomate", 5, "#d9362b", 5], fraise: ["Fraise", 7, "#ff4a6a", 8], citrouille: ["Citrouille", 18, "#f08a20", 14], baie_yole: ["Baie yoleyole", 45, "#7a3aa8", 40] };
@@ -40,6 +41,7 @@
     else if (id === "diamant") rock("#8a8a94", "#5a5a64", [[5, 5, "#6af0ff"], [9, 6, "#b8fbff"], [6, 9, "#3ac8e0"], [10, 9, "#6af0ff"]], 2);
     else if (id === "yoleyolite") { rock("#5a4a6a", "#3a2a4a", [[5, 5, "#ff6ac8"], [9, 6, "#7affea"], [6, 9, "#7affea"], [10, 9, "#ff6ac8"]], 2); R(7, 7, 2, 2, "#fff"); }
     else if (id === "sucre") { R(3, 7, 5, 5, "#fff"); R(3, 7, 5, 1, "#ffc8e0"); R(8, 5, 5, 5, "#ffe0ee"); R(8, 5, 5, 1, "#fff"); R(5, 11, 4, 3, "#ffc8e0"); R(3, 11, 1, 1, "#d8d0e0"); }
+    else if (id === "lampe") { R(6, 2, 4, 2, "#5a5a64"); R(5, 4, 6, 1, "#5a5a64"); R(4, 5, 8, 8, "#3a3a44"); R(5, 6, 6, 6, "#ffe9a8"); R(6, 7, 4, 4, "#ffd24a"); R(7, 8, 2, 2, "#fff6c8"); R(4, 6, 1, 6, "#6a6a74"); R(11, 6, 1, 6, "#6a6a74"); R(4, 13, 8, 2, "#3a3a44"); }
     else if (RES[id] && RES[id].seed) { R(3, 5, 10, 9, "#2b1d14"); R(4, 6, 8, 7, "#c9a060"); R(4, 6, 8, 1, "#e8dcb8"); R(5, 3, 6, 3, "#2b1d14"); R(6, 4, 4, 1, "#c9a060"); R(6, 9, 4, 3, RES[id].col); R(7, 10, 2, 1, "#fff"); }
     else if (RES[id] && RES[id].crop) { var cc = RES[id].col, k = RES[id].crop;
       if (k === "carotte") { R(6, 3, 4, 2, "#3a8a3a"); R(5, 5, 6, 3, cc); R(6, 8, 4, 3, cc); R(7, 11, 2, 3, cc); R(6, 5, 1, 1, "#ffb060"); }

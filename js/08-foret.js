@@ -846,7 +846,11 @@
   function askRide() {
     if (riding || dlgOn) return;
     showDlg("La montgolfiere rouge", "Une grande montgolfiere rouge, amarree au milieu de la clairiere. Sur la nacelle, une etiquette : « Prochain depart : Articleland. Montez, on s'occupe du reste. »",
-      [["Monter a bord", function () { rideToArticleland(); }], ["Pas maintenant", function () {}]]);
+      [["Monter a bord", function () {
+        var m = window.YYMeteo;
+        if (m) { var v = m.volPossible(); if (!v.ok) { m.volRefus(v.raison); return; } m.volPrendre(); }
+        rideToArticleland();
+      }], ["Pas maintenant", function () {}]]);
   }
 
   /* ---- la chevauchee ---- */

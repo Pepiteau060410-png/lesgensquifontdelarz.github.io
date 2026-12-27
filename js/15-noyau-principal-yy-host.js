@@ -1396,6 +1396,15 @@
         <button data-season="xmas">🎄 Noel (15 nov →︎ 15 jan)</button>
         <button data-season="plant">🌷 Plante (reste de l'annee)</button>
         <div id="yySeasonInfo" style="font-size:12px;color:#555;margin-bottom:6px"></div>
+        <h3 style="margin-top:16px">Meteo et nuit (test)</h3>
+        <button data-meteo="auto">Meteo du jour (automatique)</button>
+        <button data-meteo="clair">Ciel clair</button>
+        <button data-meteo="brouillard">Brouillard (lieux exterieurs)</button>
+        <button data-meteo="tempete">Tempete au port</button>
+        <button data-nuit="auto">Nuit selon l'heure</button>
+        <button data-nuit="jour">Forcer le jour</button>
+        <button data-nuit="nuit">Forcer la nuit</button>
+        <div id="yyMeteoInfo" style="font-size:12px;color:#555;margin-bottom:6px"></div>
         <div class="yy-debug-close" id="yyDebugClose">fermer ✕</div>
       </div>
     </div>
@@ -5177,6 +5186,31 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
       var b = e.target.closest ? e.target.closest("[data-season]") : null; if (!b) return;
       var v = b.getAttribute("data-season"); override = v === "auto" ? null : v; applySeason(); beep(600, 70, .05);
     });
+
+    /* ---------- Menu debug : forcer la meteo et la nuit ---------- */
+    var dbgM = root.getElementById("yyDebug");
+    if (dbgM) dbgM.addEventListener("click", function (e) {
+      var bm = e.target.closest ? e.target.closest("[data-meteo]") : null;
+      var bn = e.target.closest ? e.target.closest("[data-nuit]") : null;
+      if (!bm && !bn) return;
+      if (!window.YYMeteo) return;
+      if (bm) window.YYMeteo.force(bm.getAttribute("data-meteo"));
+      if (bn) window.YYMeteo.forceNuit(bn.getAttribute("data-nuit"));
+      beep(600, 70, .05); paintMeteo();
+    });
+    function paintMeteo() {
+      var m = window.YYMeteo; if (!m) return;
+      var st = m.state(), bx2 = root.getElementById("yyDebug");
+      if (bx2) [].forEach.call(bx2.querySelectorAll("[data-meteo]"), function (b) { b.style.background = b.getAttribute("data-meteo") === st.force ? "#ffe9a8" : ""; });
+      if (bx2) [].forEach.call(bx2.querySelectorAll("[data-nuit]"), function (b) { b.style.background = b.getAttribute("data-nuit") === st.forceNuit ? "#ffe9a8" : ""; });
+      var inf = root.getElementById("yyMeteoInfo");
+      if (inf) {
+        var pl = m.place ? m.place() : null;
+        var vu = pl ? (st.tempete ? "tempete" : st.brouillard ? "brouillard" : "ciel clair") : "rien (lieu couvert)";
+        inf.textContent = "Meteo : " + (st.tempete ? "tempete" : st.brouillard ? "brouillard" : "ciel clair") + (st.force !== "auto" ? " (forcee)" : " (du jour)") + " — " + (st.nuit ? "nuit" : "jour") + (st.forceNuit !== "auto" ? " (forcee)" : " (selon l'heure)") + " — " + st.heure + " h" + " — ou : " + (pl || "interieur") + " (on voit : " + vu + ")";
+      }
+    }
+    paintMeteo(); setInterval(paintMeteo, 30000);
   })();
 
   /* ============================================================
@@ -5482,11 +5516,12 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     function chHTML(inner, name) { return '<div class="yy-asm-ch">' + inner + '<span>' + name + '</span></div>'; }
     function buildCrowd(p) {
       var html = '<div class="yy-asm-banner">';
-      if (p.state === "during") html += "🏛️ <b>Assemblee mondiale des YoleYole en cours</b><br>Tous les personnages sont sur l'ile, dans le temple. Rendez-vous a l'ile des YoleYole !";
+      if (p.state === "storm") html += "🌧️ <b>Assemblee mondiale des YoleYole annulee</b><br>La tempete ferme le port, personne ne part pour l'ile : tout le monde s'est refugie a la taverne d'Articleland.";
+      else if (p.state === "during") html += "🏛️ <b>Assemblee mondiale des YoleYole en cours</b><br>Tous les personnages sont sur l'ile, dans le temple. Rendez-vous a l'ile des YoleYole !";
       else if (p.state === "before") html += "⏳ L'assemblee mondiale des YoleYole commence a <b>" + A.hlabel(p.hour) + "</b>.<br>Tout le monde attend a la gare avant de partir pour l'ile.";
       else html += "🚪 L'assemblee mondiale des YoleYole vient de se terminer.<br>Tout le monde est revenu a la gare.";
       html += "</div>";
-      if (p.state !== "during") {
+      if (p.state !== "during" && p.state !== "storm") {
         html += '<div class="yy-asm-row">' +
           chHTML('<img alt="KaplouTch" src="' + A.imgs.kaplou + '">', "KaplouTch") +
           chHTML('<img alt="Dracula" src="' + A.imgs.dracula + '">', "Dracula") +
@@ -5524,7 +5559,7 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
       var info = document.createElement("div"); info.style.cssText = "font-size:12px;color:#555;margin-bottom:6px"; dbgBox.insertBefore(info, dbgClose);
       function paint() {
         var f = A.forcedState(), p = A.phase();
-        info.textContent = "Etat affiche : " + ({ none: "aucune assemblee", before: "avant", during: "pendant", after: "apres" })[p.state] + (f ? " (force pour le test)" : " (heure reelle)") + " · assemblees a " + A.HOURS.map(A.hlabel).join(", ");
+        info.textContent = "Etat affiche : " + ({ none: "aucune assemblee", before: "avant", during: "pendant", after: "apres", storm: "annulee (tempete)" })[p.state] + (f ? " (force pour le test)" : " (heure reelle)") + " · assemblees a " + A.HOURS.map(A.hlabel).join(", ");
         [].forEach.call(dbgBox.querySelectorAll("[data-asm]"), function (b) { var v = b.getAttribute("data-asm"); b.style.background = ((v === "auto" && !f) || v === f) ? "#ffe9a8" : ""; });
       }
       dbgBox.addEventListener("click", function (e) {
