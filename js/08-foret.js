@@ -322,7 +322,12 @@
     '.fo-fn{position:absolute;inset:0;z-index:9;opacity:0;pointer-events:none;transition:opacity .5s ease;overflow:hidden;background:linear-gradient(to bottom,#2b1a55 0,#6a3488 32%,#d8668a 58%,#ffb48a 76%,#7d6c9c 76%)}.fo-fn.on{opacity:1;pointer-events:auto}' +
     '.fo-fn .fo-title h1{background:#3a2060;color:#ffe9a8;border-color:#150a2a;box-shadow:inset 0 0 0 3px #6a3a98,4px 4px 0 rgba(0,0,0,.35)}.fo-fn .fo-title{transition:opacity .8s}' +
     '.fo-fn .fo-ff{background:#9ff0ff;box-shadow:0 0 8px 3px rgba(120,230,255,.7)}.fo-fn .fo-ff:nth-child(3n){background:#ffb0f0;box-shadow:0 0 8px 3px rgba(255,150,230,.7)}' +
-    '.fo-walk{animation:fo-wk 16s ease-in-out infinite alternate}@keyframes fo-wk{from{transform:translateX(0)}to{transform:translateX(90px)}}' +
+    
+    '.fo-walk{animation:fo-wk 16s linear infinite}@keyframes fo-wk{0%{transform:translateX(0)}40%,50%{transform:translateX(90px)}90%,100%{transform:translateX(0)}}' +
+    '.fo-hab{position:relative;aspect-ratio:1}.fo-hab img{position:absolute;bottom:0;left:0;width:100%;height:100%;object-fit:contain;object-position:bottom}.fo-hab .fo-prof{opacity:0}' +
+    '.fo-walk .fo-face{animation:fo-face 16s step-end infinite}.fo-walk .fo-prof{animation:fo-prof 16s step-end infinite}' +
+    '@keyframes fo-face{0%{opacity:0}40%{opacity:1}50%{opacity:0}90%,100%{opacity:1}}' +
+    '@keyframes fo-prof{0%{opacity:1;transform:scaleX(1)}40%{opacity:0}50%{opacity:1;transform:scaleX(-1)}90%,100%{opacity:0;transform:scaleX(-1)}}' +
     '.fo-glow svg{filter:drop-shadow(0 0 10px rgba(255,226,122,.65))}'+
 
     '@media (max-aspect-ratio:1/1){.fo-mgduck{left:calc(50% - min(27vw,21vh));width:min(54vw,42vh);bottom:27%}.fo-mgkid{width:min(24vw,17vh)}.fo-mgkid.k1{left:0}.fo-mgkid.k2{left:12%}.fo-mgkid.k3{left:70%;width:min(30vw,21vh)}}' +
@@ -645,11 +650,13 @@
   function mlamp() {
     return svg("0 0 14 34", '<circle cx="7" cy="7" r="12" fill="rgba(255,226,122,.28)"/>' + B(6, 12, 2, 22, "#4a3a5a") + R(4, 32, 6, 2, "#4a3a5a") + capShape(7, 2, 6, 6, "#ffd24a", "#e0a030", "#fff3a0", [[-2, 2, 1]]) + R(5, 8, 4, 2, "#fff3a0"));
   }
-  function mfolk(cap, dark, hat) {
-    var o = R(4, 25, 12, 2, "rgba(0,0,0,.2)") + B(6, 20, 3, 5, STEM) + B(11, 20, 3, 5, STEM) + B(5, 9, 10, 12, STEM) + R(5, 9, 2, 12, STEMD) + R(8, 12, 1, 2, O) + R(12, 12, 1, 2, O) + R(9, 16, 3, 1, "#a05a5a");
-    o += capShape(10, 0, 9, 8, cap, dark, "#fff3e0", [[-5, 3, 3], [2, 2, 3]]);
-    if (hat) o += B(7, -4, 6, 4, hat) + R(6, -1, 8, 1, O);
-    return svg("0 -4 20 32", o);
+  /* habitants : les champignons dessines (face a l'arret, profil en marche, tourne vers la droite).
+     teinte en degres (0 = rouge d'origine), sat et lum font varier la couleur du chapeau */
+  function mfolk(teinte, sat, lum, delai) {
+    var f = "filter:hue-rotate(" + teinte + "deg) saturate(" + sat + ") brightness(" + lum + ")";
+    var d = delai ? ";animation-delay:-" + delai + "s" : "";
+    function im(n, c) { return '<img alt="" draggable="false" class="' + c + '" src="img/champi-' + n + '.webp" style="' + d.slice(1) + '">'; }
+    return '<div class="fo-hab" style="' + f + '">' + im("face", "fo-face") + im("profil", "fo-prof") + '</div>';
   }
   function mgate() {
     return svg("0 0 130 92", R(6, 89, 118, 3, "rgba(0,0,0,.22)") + B(12, 36, 16, 54, STEM) + R(12, 36, 3, 54, STEMD) + B(102, 36, 16, 54, STEM) + R(102, 36, 3, 54, STEMD) +
@@ -750,10 +757,13 @@
     fsign("En construction", 1462, 4, 8);
     /* habitants */
     var QF = ["Bienvenue a Fungan ! Evitez de marcher sur le mycelium, il est susceptible.", "Vous venez de la foret ? Comment sont les arbres ? Toujours aussi... verticaux ?", "Le mongolfier ? Oui, c'est un des notres. Il a toujours eu un champignon sur la tete, meme ici.", "A Fungan, tout pousse : les maisons, les tours, les rumeurs.", "Chut. La ville dort. Enfin, elle pousse."];
+    var hg = rng(424);
     [[190, 0], [330, 1], [430, 2], [560, 3], [660, 0], [790, 1], [900, 2], [1040, 3], [1090, 0], [1290, 1], [1410, 2]].forEach(function (p, k) {
-      var c4 = CAPS[(k + 1) % CAPS.length]; fput(mfolk(c4[0], c4[1], k % 4 === 3 ? "#3b6fb8" : null), p[0], 8 + (k % 3) * 3, 15, "fo-walk fo-click", QF);
+      var h = 14 + hg() * 18, dl = +(hg() * 16).toFixed(2), tn = Math.round((k * 67 + hg() * 30) % 360);
+      var it = fput(mfolk(tn, (.7 + hg() * .8).toFixed(2), (.8 + hg() * .55).toFixed(2), dl), p[0], 8 + (k % 3) * 3, h, "fo-walk fo-click", QF);
+      it.style.animationDelay = "-" + dl + "s";
     });
-    var gk = CAPS[0]; fput(mfolk("#3b6fb8", "#243a8a", "#ffd24a"), 150, 10, 16, "fo-click", ["Gardien du port : « Bienvenue ! Les montgolfieres speciales partent de ce ponton. »"]);
+    fput(mfolk(0, 1, 1, 0), 150, 10, 16, "fo-click", ["Gardien du port : « Bienvenue ! Les montgolfieres speciales partent de ce ponton. »"]);
     /* fond : arbres-champignons geants au bout du monde */
     for (i = 0, x = N - 60; x < N; i++, x += 18) fchamp([30, 4, 31, 42][i % 4], x, 6 + g() * 20, 70 + g() * 26, "");
     /* spores qui flottent */
