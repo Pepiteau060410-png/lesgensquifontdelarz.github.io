@@ -1993,7 +1993,7 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
      ============================================================ */
   var SECTIONS = [
     { label: "Accueil", action: function () { goHome(); } },
-    { label: "Gare de Gertrude", action: function () { openGare(); } }
+    { label: "Gare de Gertrude", action: function () { gareDepuisAccueil(); } }
   ];
 
   /* ============================================================
@@ -2455,6 +2455,7 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
     }, 300);
   }
 
+  function gareDepuisAccueil() { if (window.__yyRentree) window.__yyRentree(openGare); else openGare(); }
   function openGare() {
     if (window.__yyButcher) window.__yyButcher.roll();
     gareArrivalEvent();
@@ -4091,7 +4092,7 @@ Respirez calmement. Quand vous serez pret, vous pourrez plonger.`;
       setTimeout(function () {
         balloonWrap.classList.remove("yy-fly");
         balloonFlying = false;
-        openGare();
+        gareDepuisAccueil();
       }, 2400);
     });
   }

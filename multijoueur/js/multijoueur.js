@@ -329,8 +329,8 @@
     bx(8, .5, 3, ws(2, 1), 0, .25, 0, pg); [-1, 1].forEach(function (s) { cy(.75, .9, 7.6, 8, ws(1, 3), s * 2.9, 4.3, 0, pg); bx(2, .6, 2, GOLD, s * 2.9, 8.4, 0, pg); cy(.5, .5, 1.2, 6, WIN_GOLD, s * 2.9, 9.4, 0, pg); });
     M(new THREE.TorusGeometry(2.9, .5, 5, 12, PI), GOLD, 0, 8.2, 0, pg); bx(5.8, 7.6, .2, gm, 0, 4.3, 0, pg); M(new THREE.CircleGeometry(2.9, 12, 0, PI), gm, 0, 8.1, 0, pg);
     var rg = M(new THREE.TorusGeometry(1.9, .14, 4, 10), glow(0xffffff), 0, 5.2, .3, pg); portals.push({ m: gm, c: gc, r: rg, o: i });
-    bx(4, .9, .14, label(i===0?"I - DALLES FRIABLES":i===1?"II - DUEL":i===2?"III - MONDE 3D":i===3?"IV - CHASSE":i===4?"V - MAISON":i===5?"VI - BATTLE ROYALE":"PORTAIL " + RN[i], 192, 36, "#2a1a3a", "#ffd24a", 17), 0, 11.1, 0, pg);
-    obb(px, pz, pg.rotation.y, 0, 0, 4.1, 1.6); (function (n, q) { spot(px, pz, 8.5, n===0?"Dalles friables":n===1?"Duel à l’épée":n===2?"Monde 3D (forêt, Articleland, port, île…)":n===3?"Chasse aux aracnus (minijeu)":n===4?"Maison (inviter le lobby)":n===5?"Battle royale (minijeu)":"Portail " + RN[n], function () { if(n===5&&BR)BR.portal();else if(n===0)crumblePortal();else if(n===1)duPortal();else if(n===2)world3dPortal();else if(n===3)chassePortal();else if(n===4)housePortal();else say("Portail " + RN[n], q); }); })(i, PQ[i]);
+    bx(4, .9, .14, label(i===0?"I - DALLES FRIABLES":i===1?"II - DUEL":i===2?"III - MONDE 3D":i===3?"IV - CHASSE":i===4?"V - MAISON":i===5?"VI - BATTLE ROYALE":i===6?"VII - LA TOUR":"PORTAIL " + RN[i], 192, 36, "#2a1a3a", "#ffd24a", 17), 0, 11.1, 0, pg);
+    obb(px, pz, pg.rotation.y, 0, 0, 4.1, 1.6); (function (n, q) { spot(px, pz, 8.5, n===0?"Dalles friables":n===1?"Duel à l’épée":n===2?"Monde 3D (forêt, Articleland, port, île…)":n===3?"Chasse aux aracnus (minijeu)":n===4?"Maison (inviter le lobby)":n===5?"Battle royale (minijeu)":n===6?"La Tour des yoleyole":"Portail " + RN[n], function () { if(n===5&&BR)BR.portal();else if(n===0)crumblePortal();else if(n===1)duPortal();else if(n===2)world3dPortal();else if(n===3)chassePortal();else if(n===4)housePortal();else if(n===6)towerPortal();else say("Portail " + RN[n], q); }); })(i, PQ[i]);
   }
 
   /* ---------- chateaux & cathedrales ---------- */
@@ -1356,6 +1356,10 @@ if (HC.jukebox) HC.jukebox.juke = 1;
   function chassePortal() {
     if (CR.active || HS.active) return;
     showDlg("Portail IV — La chasse aux aracnus", "Un minijeu de 30 secondes : des aracnus pixelanus sortent de leurs terriers, touche-les avant qu'ils rentrent ! Les dorés valent 5 points, les tartines à tête humaine font perdre 3 points. Ton score est annoncé dans le chat du lobby.", [{ l: "Jouer", f: function () { hideDlg(); if (window.__chasseAracnus) window.__chasseAracnus(); } }, { l: "Retour", f: hideDlg }]);
+  }
+  function towerPortal() {
+    if (CR.active || HS.active) return;
+    showDlg("Portail VII — La Tour des yoleyole", "Grimpe la tour, esquive les obstacles et pousse tes adversaires. Tous ceux qui sont dans la tour se voient.", [{ l: "Entrer dans la tour", f: function () { hideDlg(); sfx.portal(); try { sessionStorage.setItem("yyTourId", JSON.stringify({ n: MP.name, c: MP.col })); } catch (e) {} setTimeout(function () { location.href = "../tour/index.html?mp=1"; }, 300); } }, { l: "Retour", f: hideDlg }]);
   }
   function world3dPortal() {
     if (CR.active || HS.active) return;

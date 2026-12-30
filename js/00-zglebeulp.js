@@ -840,7 +840,7 @@
   var EXITS = [
     { host: "dave-host", sel: "#homeLink" }, { host: "taverne-host", sel: "#back" }, { host: "ile-host", sel: "#back" }, { host: "marre-host", sel: "#back" },
     { host: "rat-host", sel: "#out" }, { host: "port-host", sel: "#back" }, { host: "heure-host", sel: "#q" }, { host: "duel-host", sel: "#quit" },
-    { host: "armalde-library", sel: "#back" }, { host: "revo-host", fn: "__yyRevoClose" }, { host: "forest-host", fn: "__closeForest" }, { host: "joser-house-host", fn: "__closeJoserHouse" }
+    { host: "armalde-library", sel: "#back" }, { host: "revo-host", fn: "__yyRevoClose" }, { host: "forest-host", fn: "__closeForest" }, { host: "marais-host", fn: "__closeMarais" }, { host: "joser-house-host", fn: "__closeJoserHouse" }
   ];
   function closePass() {
     if (Z.closeThrone) Z.closeThrone();
